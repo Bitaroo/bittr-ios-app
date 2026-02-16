@@ -14,7 +14,7 @@ extension HomeViewController {
         if let cell = tableView.dequeueReusableCell(withIdentifier: "HistoryCell", for: indexPath) as? HistoryTableViewCell {
             
             // Transaction
-            let thisTransaction = self.setTransactions[indexPath.row]
+            let thisTransaction = self.visibleTransactions[indexPath.row]
             
             // Button
             cell.transactionButton.accessibilityElements = [thisTransaction]
@@ -32,14 +32,14 @@ extension HomeViewController {
             
             // Satoshis
             var plusSymbol = "+"
-            if thisTransaction.received - thisTransaction.sent < 0 {
+            if thisTransaction.received - thisTransaction.sent - thisTransaction.fee < 0 {
                 plusSymbol = "-"
             }
-            cell.satsLabel.text = "\(plusSymbol) \(String(thisTransaction.received - thisTransaction.sent).addSpaces().replacingOccurrences(of: "-", with: "")) sats".replacingOccurrences(of: "  ", with: " ")
+            cell.satsLabel.text = "\(plusSymbol) \(String(thisTransaction.received - thisTransaction.sent - thisTransaction.fee).addSpaces().replacingOccurrences(of: "-", with: "")) sats".replacingOccurrences(of: "  ", with: " ")
             
             // Conversion
             let bitcoinValue = self.getCorrectBitcoinValue(coreVC: self.coreVC!)
-            let transactionValue = (thisTransaction.received - thisTransaction.sent).inBTC()
+            let transactionValue = (thisTransaction.received - thisTransaction.sent - thisTransaction.fee).inBTC()
             var balanceValue = String(Int((transactionValue*bitcoinValue.currentValue).rounded()))
             balanceValue = balanceValue.addSpaces().replacingOccurrences(of: "-", with: "")
             cell.eurosLabel.text = "\(balanceValue) \(bitcoinValue.chosenCurrency)"
@@ -87,7 +87,9 @@ extension HomeViewController {
             } else {
                 cell.hideLightningStack()
                 
-                if thisTransaction.confirmations < 1 && self.coreVC?.bittrWallet.currentHeight != nil {
+                let currentHeight = self.coreVC?.bittrWallet.currentHeight ?? (CacheManager.getCachedData(key: "height") as? Int) ?? 0
+                
+                if thisTransaction.height == nil || (currentHeight - thisTransaction.height! + 1) < 1 {
                     // Unconfirmed transaction.
                     cell.satsLabel.textColor = Colors.getColor("unconfirmed")
                     cell.eurosLabel.textColor = Colors.getColor("unconfirmed")
@@ -115,7 +117,7 @@ extension HomeViewController {
     
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         
-        return self.setTransactions.count
+        return self.visibleTransactions.count
     }
     
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {

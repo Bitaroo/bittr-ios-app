@@ -10,8 +10,6 @@ import UIKit
 class MoveViewController: UIViewController {
 
     // Elements
-    @IBOutlet weak var downButton: UIButton!
-    @IBOutlet weak var headerLabel: UILabel!
     @IBOutlet weak var channelButton: UIButton!
     @IBOutlet weak var subtitleLabel: UILabel!
     
@@ -51,6 +49,7 @@ class MoveViewController: UIViewController {
     // Home View Controller
     var coreVC:CoreViewController?
     var homeVC:HomeViewController?
+    var swapVC:SwapViewController?
     var isFromBackgroundNotification = false
     var isFromLightningPayment = false
     var pendingLightningInvoice = ""
@@ -62,7 +61,6 @@ class MoveViewController: UIViewController {
         super.viewDidLoad()
         
         // Button titles.
-        self.downButton.setTitle("", for: .normal)
         self.receiveButton.setTitle("", for: .normal)
         self.sendButton.setTitle("", for: .normal)
         self.channelButton.setTitle("", for: .normal)
@@ -79,30 +77,17 @@ class MoveViewController: UIViewController {
         self.rightCard.setShadow()
         self.leftCard.setShadow()
         
-        // Yellow card shadow.
-        self.yellowCard.layer.shadowColor = UIColor.black.cgColor
-        self.yellowCard.layer.shadowOffset = CGSize(width: 0, height: 7)
-        self.yellowCard.layer.shadowRadius = 10.0
-        self.yellowCard.layer.shadowOpacity = 0.1
+        // Shadows
+        self.yellowCard.setShadow()
+        self.swapView.setShadow()
         
-        // Swap view shadow
-        self.swapView.layer.shadowColor = UIColor.black.cgColor
-        self.swapView.layer.shadowOffset = CGSize(width: 0, height: 5)
-        self.swapView.layer.shadowRadius = 8
-        self.swapView.layer.shadowOpacity = 0.1
-        
+        // Set language and colors.
         self.updateLabels()
         self.changeColors()
+        self.addHeader(iconLight: "iconpiggywhite", iconDark: "iconpiggyyellow", title: Language.getWord(withID: "balance"))
         
-        // If we're coming from a Lightning payment, automatically trigger the swap segue
-        if self.isFromLightningPayment && !self.pendingLightningInvoice.isEmpty {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                self.performSegue(withIdentifier: "MoveToSwap", sender: self)
-            }
-        }
-        
-        // If we're coming from an onchain payment, automatically trigger the swap segue
-        if self.isFromOnchainPayment && !self.pendingOnchainAddress.isEmpty {
+        // If we're coming from a Lightning or Onchain payment, automatically trigger the swap segue.
+        if self.isFromBackgroundNotification || (self.isFromLightningPayment && !self.pendingLightningInvoice.isEmpty) || (self.isFromOnchainPayment && !self.pendingOnchainAddress.isEmpty) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 self.performSegue(withIdentifier: "MoveToSwap", sender: self)
             }
@@ -126,10 +111,6 @@ class MoveViewController: UIViewController {
         self.conversionTotal.text = bitcoinValue.chosenCurrency + " " + balanceValue
         self.conversionRegular.text = bitcoinValue.chosenCurrency + " " + btcBalanceValue
         self.conversionInstant.text = bitcoinValue.chosenCurrency + " " + btclnBalanceValue
-    }
-    
-    @IBAction func downButtonTapped(_ sender: UIButton) {
-        self.dismiss(animated: true, completion: nil)
     }
     
     @IBAction func receiveButtonTapped(_ sender: UIButton) {
@@ -156,6 +137,7 @@ class MoveViewController: UIViewController {
             if let swapVC = segue.destination as? SwapViewController {
                 swapVC.homeVC = self.homeVC
                 swapVC.coreVC = self.coreVC
+                self.swapVC = swapVC
                 swapVC.isFromBackgroundNotification = self.isFromBackgroundNotification
                 swapVC.isFromLightningPayment = self.isFromLightningPayment
                 swapVC.pendingLightningInvoice = self.pendingLightningInvoice

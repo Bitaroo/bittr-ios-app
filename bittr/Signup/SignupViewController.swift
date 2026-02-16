@@ -46,7 +46,9 @@ class SignupViewController: UIViewController {
 
         NotificationCenter.default.addObserver(self, selector: #selector(screenshotTaken), name: UIApplication.userDidTakeScreenshotNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(changeColors), name: NSNotification.Name(rawValue: "changecolors"), object: nil)
-
+    }
+    
+    override func viewWillAppear(_ animated: Bool) {
         self.changeColors()
     }
     
@@ -174,7 +176,7 @@ class SignupViewController: UIViewController {
     }
     
     @objc func changeColors() {
-        self.view.backgroundColor = Colors.getColor("yelloworblue1")
+        self.view.backgroundColor = Colors.getColor("yelloworblue3")
     }
     
 }

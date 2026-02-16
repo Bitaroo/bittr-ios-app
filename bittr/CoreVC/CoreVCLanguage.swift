@@ -13,6 +13,7 @@ extension CoreViewController {
         
         // Main view.
         self.view.backgroundColor = Colors.getColor("grey3orblue1")
+        self.infoContainerView.backgroundColor = Colors.getColor("yelloworblue3")
         
         // Menu items.
         self.walletView.backgroundColor = Colors.getColor("grey3orblue1")
@@ -24,6 +25,8 @@ extension CoreViewController {
         // Top bar.
         self.lowerTopBar.backgroundColor = Colors.getColor("yelloworblue3")
         self.topBar.backgroundColor = Colors.getColor("transparentyellow")
+        self.upperYellowCurve.fillColor = Colors.getColor("transparentyellow")
+        self.lowerYellowCurve.fillColor = Colors.getColor("yelloworblue3")
         
         if CacheManager.darkModeIsOn() {
             // Dark mode is on.
@@ -33,10 +36,8 @@ extension CoreViewController {
             self.walletLabel.textColor = UIColor.white
             self.academyLabel.textColor = UIColor.white
             
-            self.yellowcurve.image = UIImage(named: "yellowcurvedark")
-            self.lowerYellowcurve.image = UIImage(named: "yellowcurvedark")
-            self.bittrText.image = UIImage(named: "bittrtextwhite")
-            self.finalLogo.image = UIImage(named: "logodarkmode80")
+            self.finalLogoDarkMode.alpha = 1
+            self.bittrTextDarkMode.alpha = 1
         } else {
             // Dark mode is off.
             self.leftImageUnselected.image = UIImage(named: "menuwalletblack")
@@ -45,10 +46,8 @@ extension CoreViewController {
             self.walletLabel.textColor = UIColor(displayP3Red: 83/255, green: 83/255, blue: 83/255, alpha: 1)
             self.academyLabel.textColor = UIColor(displayP3Red: 83/255, green: 83/255, blue: 83/255, alpha: 1)
             
-            self.lowerYellowcurve.image = UIImage(named: "yellowcurve")
-            self.yellowcurve.image = UIImage(named: "yellowcurve")
-            self.bittrText.image = UIImage(named: "bittrtext")
-            self.finalLogo.image = UIImage(named: "logo80")
+            self.finalLogoDarkMode.alpha = 0
+            self.bittrTextDarkMode.alpha = 0
         }
     }
     
@@ -56,8 +55,6 @@ extension CoreViewController {
         
         self.statusConversion.text = Language.getWord(withID: "fetchconversionrates")
         self.statusLightning.text = Language.getWord(withID: "startlightningnode")
-        self.statusBlockchain.text = Language.getWord(withID: "initiatewallet")
-        self.statusSyncing.text = Language.getWord(withID: "syncwallet")
         self.statusFinal.text = Language.getWord(withID: "finalcalculations")
     }
 }

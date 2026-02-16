@@ -20,43 +20,11 @@ class CacheManager: NSObject {
         defaults.removeObject(forKey: EnvironmentConfig.cacheKey(for: "mnemonic"))
         defaults.removeObject(forKey: EnvironmentConfig.cacheKey(for: "lastaddress"))
         defaults.removeObject(forKey: EnvironmentConfig.cacheKey(for: "lightning"))
+        defaults.removeObject(forKey: EnvironmentConfig.cacheKey(for: "bittraddress"))
         self.resetFailedPinAttempts()
     }
     
-    static func deleteCache() {
-        
-        let defaults = UserDefaults.standard
-        defaults.removeObject(forKey: EnvironmentConfig.cacheKey(for: "cache"))
-    }
-    
-    static func deleteLightningTransactions() {
-        
-        let defaults = UserDefaults.standard
-        defaults.removeObject(forKey: EnvironmentConfig.cacheKey(for: "lightning"))
-    }
-    
-    static func emptyImage() {
-        
-        let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let imagesDirectory = documentsPath.appendingPathComponent("images")
-        
-        do {
-            if FileManager.default.fileExists(atPath: imagesDirectory.path) {
-                try FileManager.default.removeItem(at: imagesDirectory)
-                Log.info("Successfully deleted images folder and its contents.")
-            } else {
-                Log.info("Images folder does not exist.")
-            }
-        } catch {
-            Log.info("Could not delete images folder. \(error.localizedDescription)")
-            DispatchQueue.main.async {
-                SentrySDK.capture(error: error) { scope in
-                    scope.setExtra(value: "CacheManager row 53", key: "context")
-                }
-            }
-        }
-    }
-    
+    // MARK: - Bittr signup details
     
     static func parseDevice(deviceDict:NSDictionary) -> BittrWallet {
         
@@ -213,6 +181,7 @@ class CacheManager: NSObject {
         }
     }
     
+    // MARK: - Images cache
     
     static func storeImageInCache(key:String, data:Data) {
         
@@ -235,6 +204,27 @@ class CacheManager: NSObject {
         }
     }
     
+    static func emptyImage() {
+        
+        let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let imagesDirectory = documentsPath.appendingPathComponent("images")
+        
+        do {
+            if FileManager.default.fileExists(atPath: imagesDirectory.path) {
+                try FileManager.default.removeItem(at: imagesDirectory)
+                Log.info("Successfully deleted images folder and its contents.")
+            } else {
+                Log.info("Images folder does not exist.")
+            }
+        } catch {
+            Log.info("Could not delete images folder. \(error.localizedDescription)")
+            DispatchQueue.main.async {
+                SentrySDK.capture(error: error) { scope in
+                    scope.setExtra(value: "CacheManager row 53", key: "context")
+                }
+            }
+        }
+    }
     
     static func getImage(key:String) -> Data? {
         
@@ -253,6 +243,7 @@ class CacheManager: NSObject {
         }
     }
     
+    // MARK: - Transactions
     
     static func parseTransactions(transactions:[Transaction]) -> [NSDictionary] {
         
@@ -264,12 +255,16 @@ class CacheManager: NSObject {
             oneTransaction.setObject(eachTransaction.id, forKey: "id" as NSCopying)
             oneTransaction.setObject(eachTransaction.purchaseAmount, forKey: "purchaseAmount" as NSCopying)
             oneTransaction.setObject(eachTransaction.transferFee, forKey: "transferFee" as NSCopying)
+            oneTransaction.setObject(eachTransaction.surcharge, forKey: "surcharge" as NSCopying)
+            oneTransaction.setObject(eachTransaction.bittrFee, forKey: "bittrFee" as NSCopying)
             oneTransaction.setObject(eachTransaction.received, forKey: "received" as NSCopying)
             oneTransaction.setObject(eachTransaction.sent, forKey: "sent" as NSCopying)
             oneTransaction.setObject(eachTransaction.isBittr, forKey: "isBittr" as NSCopying)
             oneTransaction.setObject(eachTransaction.timestamp, forKey: "timestamp" as NSCopying)
             oneTransaction.setObject(eachTransaction.currency, forKey: "currency" as NSCopying)
-            oneTransaction.setObject(eachTransaction.height, forKey: "height" as NSCopying)
+            if eachTransaction.height != nil {
+                oneTransaction.setObject(eachTransaction.height!, forKey: "height" as NSCopying)
+            }
             oneTransaction.setObject(eachTransaction.isLightning, forKey: "isLightning" as NSCopying)
             oneTransaction.setObject(eachTransaction.fee, forKey: "fee" as NSCopying)
             oneTransaction.setObject(eachTransaction.channelId, forKey: "channelId" as NSCopying)
@@ -291,7 +286,6 @@ class CacheManager: NSObject {
             } else {
                 oneTransaction.setObject(1, forKey: "swapdirection" as NSCopying)
             }
-            oneTransaction.setObject(eachTransaction.confirmations, forKey: "confirmations" as NSCopying)
             
             transactionsDict += [oneTransaction]
         }
@@ -314,6 +308,18 @@ class CacheManager: NSObject {
             }
             if let transactionTransferFee = eachTransaction["transferFee"] as? CGFloat {
                 thisTransaction.transferFee = transactionTransferFee
+            } else if let transactionTransferFee = eachTransaction["transferFee"] as? String {
+                thisTransaction.transferFee = transactionTransferFee.toNumber()
+            }
+            if let transactionSurcharge = eachTransaction["surcharge"] as? CGFloat {
+                thisTransaction.surcharge = transactionSurcharge
+            } else if let transactionSurcharge = eachTransaction["surcharge"] as? String {
+                thisTransaction.surcharge = transactionSurcharge.toNumber()
+            }
+            if let transactionBittrFee = eachTransaction["bittrFee"] as? CGFloat {
+                thisTransaction.bittrFee = transactionBittrFee
+            } else if let transactionBittrFee = eachTransaction["bittrFee"] as? String {
+                thisTransaction.bittrFee = transactionBittrFee.toNumber()
             }
             if let transactionReceived = eachTransaction["received"] as? Int {
                 thisTransaction.received = transactionReceived
@@ -372,9 +378,6 @@ class CacheManager: NSObject {
                     thisTransaction.swapDirection = .lightningToOnchain
                 }
             }
-            if let confirmations = eachTransaction["confirmations"] as? Int {
-                thisTransaction.confirmations = confirmations
-            }
             
             if thisTransaction.timestamp != 0 {
                 allTransactions += [thisTransaction]
@@ -383,7 +386,6 @@ class CacheManager: NSObject {
         
         return allTransactions
     }
-    
     
     static func storeLightningTransaction(thisTransaction:Transaction) {
         
@@ -408,26 +410,21 @@ class CacheManager: NSObject {
         }
     }
     
-    
-    static func getLightningTransactions() -> [Transaction]? {
+    static func getLightningTransactions() -> [Transaction] {
         
-        let envKey = EnvironmentConfig.cacheKey(for: "lightning")
-        
-        let defaults = UserDefaults.standard
-        let cachedData = defaults.value(forKey: envKey) as? NSDictionary
-        
-        if let actualExistingCache = cachedData {
+        if let cachedData = UserDefaults.standard.value(forKey: EnvironmentConfig.cacheKey(for: "lightning")) as? NSDictionary {
             var allTransactions = [NSMutableDictionary]()
-            for (transactionId, transactionData) in actualExistingCache {
+            for (transactionId, transactionData) in cachedData {
                 allTransactions.append((transactionData as! NSDictionary).mutableCopy() as! NSMutableDictionary)
             }
             let parsedTransactions = self.getTransactions(transactionsDict: allTransactions)
             return parsedTransactions
         } else {
-            return nil
+            return [Transaction]()
         }
     }
     
+    // MARK: - General cache
     
     static func updateCachedData(data:Any, key:String) {
         
@@ -471,6 +468,11 @@ class CacheManager: NSObject {
                         actualMutableCache.setObject(actualData, forKey: key as NSCopying)
                         defaults.set(actualMutableCache, forKey: envKey)
                     }
+                } else if key == "height" {
+                    if let actualData = data as? Int {
+                        actualMutableCache.setObject(actualData, forKey: key as NSCopying)
+                        defaults.set(actualMutableCache, forKey: envKey)
+                    }
                 }
             }
         } else {
@@ -509,6 +511,12 @@ class CacheManager: NSObject {
                 }
             } else if key == "satsbalance" {
                 if let actualData = data as? String {
+                    let newCache = NSMutableDictionary()
+                    newCache.setObject(actualData, forKey: key as NSCopying)
+                    defaults.set(newCache, forKey: envKey)
+                }
+            } else if key == "height" {
+                if let actualData = data as? Int {
                     let newCache = NSMutableDictionary()
                     newCache.setObject(actualData, forKey: key as NSCopying)
                     defaults.set(newCache, forKey: envKey)
@@ -567,6 +575,12 @@ class CacheManager: NSObject {
                 } else {
                     return nil
                 }
+            } else if key == "height" {
+                if let cachedHeight = actualCachedData[key] as? Int {
+                    return cachedHeight
+                } else {
+                    return nil
+                }
             } else {
                 return nil
             }
@@ -576,6 +590,7 @@ class CacheManager: NSObject {
         }
     }
     
+    // MARK: - Notifications token
     
     static func storeNotificationsToken(token:String) {
         
@@ -998,36 +1013,54 @@ class CacheManager: NSObject {
         }
     }
     
-    // MARK: - Latest notification
-    
-    static func storeLatestNotification(specialData:[String: Any]) {
-        let defaults = UserDefaults.standard
-        defaults.set(specialData, forKey: "lastbittrpayoutnotification")
-    }
-    
-    static func getLatestNotification() -> [String: Any]? {
-        let defaults = UserDefaults.standard
-        let latestNotification = defaults.value(forKey: "lastbittrpayoutnotification") as? [String: Any]
-        
-        if let actualLatestNotification = latestNotification {
-            return actualLatestNotification
-        } else {
-            return nil
-        }
-    }
-    
     // MARK: - Dark mode
     
-    static func updateDarkMode(isOn:Bool) {
-        UserDefaults.standard.set(isOn, forKey: "darkmode")
+    static func setCurrentDarkMode(darkModeIsOn:Bool) {
+        var currentSetting = "light"
+        if darkModeIsOn {
+            currentSetting = "dark"
+        }
+        UserDefaults.standard.set(currentSetting, forKey: "currentdarkmode")
     }
     
     static func darkModeIsOn() -> Bool {
-        
-        if let darkModeStatus = UserDefaults.standard.value(forKey: "darkmode") as? Bool {
-            return darkModeStatus
+        if let darkModeStatus = UserDefaults.standard.value(forKey: "currentdarkmode") as? String {
+            if darkModeStatus == "dark" {
+                return true
+            } else {
+                return false
+            }
         } else {
             return false
+        }
+    }
+    
+    static func updateDarkMode(_ setting:DarkMode) {
+        
+        var newSetting = "light"
+        switch setting {
+        case .light:
+            newSetting = "light"
+        case .dark:
+            newSetting = "dark"
+        case .device:
+            newSetting = "device"
+        }
+        UserDefaults.standard.set(newSetting, forKey: "darkmode")
+    }
+    
+    static func darkMode() -> DarkMode {
+        
+        if let darkModeStatus = UserDefaults.standard.value(forKey: "darkmode") as? String {
+            var setDarkMode:DarkMode = .device
+            if darkModeStatus == "light" {
+                setDarkMode = .light
+            } else if darkModeStatus == "dark" {
+                setDarkMode = .dark
+            }
+            return setDarkMode
+        } else {
+            return .device
         }
     }
     
@@ -1275,6 +1308,22 @@ class CacheManager: NSObject {
             return completedLessons
         } else {
             return [String]()
+        }
+    }
+    
+    // MARK: - Bittr address
+    
+    static func storeBittrAddress(_ address:String) {
+        
+        UserDefaults.standard.set(address, forKey: "bittraddress")
+    }
+    
+    static func getBittrAddress() -> String? {
+        
+        if let bittrAddress = UserDefaults.standard.value(forKey: "bittraddress") as? String {
+            return bittrAddress
+        } else {
+            return nil
         }
     }
     

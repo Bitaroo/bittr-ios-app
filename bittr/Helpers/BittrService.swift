@@ -69,11 +69,17 @@ class BittrService {
         
         let lightningSignature: String
         
+        var lightningPubKey = String()
+        if let pubkeyString = BitcoinManager.shared.nodeId() {
+            lightningPubKey = pubkeyString
+        } else {
+            Log.info("Wallet has not yet synced. Cannot fetch pubkey.")
+            throw BittrServiceError.other("Unsynced wallet" as! Error)
+        }
+        
         do {
-            lightningSignature = try await LightningNodeService.shared.signMessage(message: messageString)
+            lightningSignature = try await BitcoinManager.shared.signMessage(message: messageString)
             Log.info("Did fetch Lightning signature.")
-            
-            let lightningPubKey = LightningNodeService.shared.nodeId()
             
             let envUrl = URL(string: EnvironmentConfig.bittrAPIBaseURL)!
             
@@ -190,7 +196,9 @@ struct BittrTransaction: Codable {
     let currency: String
     let purchaseAmount: String
     let bitcoinAmount: String
-    let transferFee: String
+    let transferFee: String // Onchain fees or lightning connection establishment fees.
+    let bittrFee: String // 1.5 % of purchase amount after surcharge.
+    let surcharge: String // 1€ for purchases under 100€.
 
     enum CodingKeys: String, CodingKey {
         case txId = "tx_id"
@@ -201,6 +209,8 @@ struct BittrTransaction: Codable {
         case purchaseAmount = "purchase_amount"
         case bitcoinAmount = "bitcoin_amount"
         case transferFee = "transfer_fee"
+        case bittrFee = "bittr_fee"
+        case surcharge
     }
 }
 

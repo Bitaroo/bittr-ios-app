@@ -7,7 +7,6 @@
 
 import UIKit
 import LDKNode
-import BitcoinDevKit
 import UserNotifications
 import Sentry
 
@@ -20,7 +19,7 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
     // Table view header elements
     @IBOutlet weak var backgroundColorView: UIView!
     @IBOutlet weak var backgroundColorTopView: UIView!
-    @IBOutlet weak var yellowCurve: UIImageView!
+    @IBOutlet weak var bottomCurve: BottomCurveView!
     
     // Header: Balance card
     @IBOutlet weak var balanceCard: UIView!
@@ -28,8 +27,6 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
     @IBOutlet weak var balanceLabelInvisible: UILabel!
     @IBOutlet weak var bitcoinSign: UIImageView!
     @IBOutlet weak var balanceLabel: UILabel!
-    @IBOutlet weak var satsLabel: UILabel!
-    @IBOutlet weak var satsLabelLeading: NSLayoutConstraint!
     @IBOutlet weak var conversionLabel: UILabel!
     @IBOutlet weak var balanceCardButton: UIButton!
     var balanceText = "<center><span style=\"font-family: \'Syne-Regular\', \'-apple-system\'; font-size: 38; color: rgb(201, 154, 0); line-height: 0.5\">0.00 000 00</span><span style=\"font-family: \'Syne-Regular\', \'-apple-system\'; font-size: 38; color: rgb(0, 0, 0); line-height: 0.5\">0</span></center>"
@@ -61,21 +58,19 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
     @IBOutlet weak var sendLabel: UILabel!
     @IBOutlet weak var receiveLabel: UILabel!
     @IBOutlet weak var buyLabel: UILabel!
+    
+    // Profit calculations
     var calculatedProfit = 0
     var calculatedInvestments = 0
     var calculatedCurrentValue = 0
     
     // Transactions
-    var setTransactions = [Transaction]()
+    var visibleTransactions = [Transaction]()
     var newTransactions = [Transaction]()
-    var lastCachedTransactions = [Transaction]()
     var fetchedTransactions = [[String:String]]()
     var bittrTransactions = NSMutableDictionary() // Key is the txID, Value is purchaseAmount and currency.
     var cachedLightningIds = [String]()
     var tappedTransaction = Transaction()
-    
-    // Balance calculations
-    var balanceWasFetched = false
     
     // Booleans
     var didStartReset = false
@@ -85,6 +80,13 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
     // Cove View Controller
     var coreVC:CoreViewController?
     var moveVC:MoveViewController?
+    var sendVC:SendViewController?
+    var openMoveVCFromBackgroundNotification = false
+    var isFromOnchainPayment = false
+    var pendingOnchainAddress = ""
+    var pendingOnchainAmount = 0
+    var isFromLightningPayment = false
+    var pendingLightningInvoice = ""
     
     // Pending URI data for seamless segue
     var pendingBitcoinURI: (address: String, amount: String, label: String)?
@@ -136,16 +138,26 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         NotificationCenter.default.addObserver(self, selector: #selector(changeColors), name: NSNotification.Name(rawValue: "changecolors"), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(setWords), name: NSNotification.Name(rawValue: "changecolors"), object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(openValueVC), name: NSNotification.Name(rawValue: "openvalue"), object: nil)
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
         
         // Show cached data upon app startup.
         self.showCachedData()
+        self.downloadConversionAndBlockHeight()
     }
     
     
     func changeCurrency() {
-        
+        // Update conversion label.
         self.conversionLabel.alpha = 0
-        self.setConversion(btcValue: (self.coreVC!.bittrWallet.satoshisOnchain + self.coreVC!.bittrWallet.satoshisLightning).inBTC(), cachedData: false, updateTableAfterConversion: true)
+        self.setConversion()
+        
+        // Update table.
+        self.reloadTransactionsTable()
+        
+        // Calculate profits.
+        self.calculateProfit()
     }
     
     
@@ -184,23 +196,20 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
     }
     
     func moveButtonTapped() {
-        
         // Balance Card tapped.
         
-        if self.headerSpinner.isAnimating {
+        if !self.coreVC!.walletHasSynced {
             // Wallet isn't ready.
             self.showAlert(presentingController: self.coreVC!, title: Language.getWord(withID: "syncingwallet"), message: Language.getWord(withID: "syncingwallet2"), buttons: [Language.getWord(withID: "okay")], actions: nil)
             return
         }
         
-        if self.balanceWasFetched {
-            performSegue(withIdentifier: "HomeToMove", sender: self)
-        }
+        self.performSegue(withIdentifier: "HomeToMove", sender: self)
     }
     
     @IBAction func sendButtonTapped(_ sender: UIButton) {
         
-        if self.headerSpinner.isAnimating {
+        if !self.coreVC!.walletHasSynced {
             // Wallet isn't ready.
             self.showAlert(presentingController: self.coreVC!, title: Language.getWord(withID: "syncingwallet"), message: Language.getWord(withID: "syncingwallet2"), buttons: [Language.getWord(withID: "okay")], actions: nil)
             return
@@ -212,14 +221,12 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
             return
         }
         
-        if self.balanceWasFetched {
-            performSegue(withIdentifier: "HomeToSend", sender: self)
-        }
+        self.performSegue(withIdentifier: "HomeToSend", sender: self)
     }
     
     @IBAction func receiveButtonTapped(_ sender: UIButton) {
         
-        if self.headerSpinner.isAnimating {
+        if !self.coreVC!.walletHasSynced {
             // Wallet isn't ready.
             self.showAlert(presentingController: self.coreVC!, title: Language.getWord(withID: "syncingwallet"), message: Language.getWord(withID: "syncingwallet2"), buttons: [Language.getWord(withID: "okay")], actions: nil)
             return
@@ -231,9 +238,7 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
             return
         }
         
-        if self.balanceWasFetched {
-            performSegue(withIdentifier: "HomeToReceive", sender: self)
-        }
+        self.performSegue(withIdentifier: "HomeToReceive", sender: self)
     }
     
     @IBAction func transactionButtonTapped(_ sender: UIButton) {
@@ -255,15 +260,28 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
                 moveVC.coreVC = self.coreVC
                 moveVC.homeVC = self
                 self.moveVC = moveVC
-                for eachChannel in self.coreVC!.bittrWallet.lightningChannels {
-                    if eachChannel.isChannelReady {
-                        moveVC.maximumReceivableLNSats = Int((eachChannel.unspendablePunishmentReserve ?? 0)*10)
-                    }
+                moveVC.isFromOnchainPayment = self.isFromOnchainPayment
+                moveVC.pendingOnchainAddress = self.pendingOnchainAddress
+                moveVC.pendingOnchainAmount = self.pendingOnchainAmount
+                moveVC.isFromBackgroundNotification = self.openMoveVCFromBackgroundNotification
+                moveVC.isFromLightningPayment = self.isFromLightningPayment
+                moveVC.pendingLightningInvoice = self.pendingLightningInvoice
+                if let activeChannel = self.coreVC!.bittrWallet.lightningChannels.getActiveChannel() {
+                    moveVC.maximumReceivableLNSats = Int((activeChannel.unspendablePunishmentReserve ?? 0)*10)
                 }
+                
+                // Dismiss placeholders.
+                self.isFromOnchainPayment = false
+                self.pendingOnchainAddress = ""
+                self.pendingOnchainAmount = 0
+                self.openMoveVCFromBackgroundNotification = false
+                self.isFromLightningPayment = false
+                self.pendingLightningInvoice = ""
             }
         } else if segue.identifier == "HomeToSend" {
             if let sendVC = segue.destination as? SendViewController {
                 sendVC.coreVC = self.coreVC
+                self.sendVC = sendVC
                 
                 // Pass pending URI data if available
                 if let bitcoinURI = self.pendingBitcoinURI {
@@ -280,10 +298,8 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
             if let receiveVC = segue.destination as? ReceiveViewController {
                 receiveVC.homeVC = self
                 receiveVC.coreVC = self.coreVC
-                for eachChannel in self.coreVC!.bittrWallet.lightningChannels {
-                    if eachChannel.isChannelReady {
-                        receiveVC.maximumReceivableLNSats = Int((eachChannel.unspendablePunishmentReserve ?? 0)*10)
-                    }
+                if let activeChannel = self.coreVC!.bittrWallet.lightningChannels.getActiveChannel() {
+                    receiveVC.maximumReceivableLNSats = Int((activeChannel.unspendablePunishmentReserve ?? 0)*10)
                 }
             }
         } else if segue.identifier == "HomeToTransaction" {
@@ -305,11 +321,10 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         }
     }
     
-    @objc func resetWallet() {
-        
+    func resetWallet() {
         Log.info("Reset wallet.")
         
-        self.setTransactions.removeAll()
+        self.visibleTransactions.removeAll()
         self.newTransactions.removeAll()
         self.calculatedProfit = 0
         self.calculatedInvestments = 0
@@ -322,7 +337,6 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         self.balanceCardGainLabel.alpha = 0
         self.balanceLabel.alpha = 0
         self.bitcoinSign.alpha = 0
-        self.satsLabel.alpha = 0
         self.conversionLabel.alpha = 0
         self.homeTableView.reloadData()
         
@@ -330,27 +344,22 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         self.headerProblemImage.alpha = 0
         self.couldNotFetchConversion = false
         self.didFetchConversion = false
-        
-        self.coreVC?.checkmarkSyncing.alpha = 0
-        self.coreVC?.spinnerSyncing.startAnimating()
-        self.coreVC?.checkmarkFinal.alpha = 0
+        self.coreVC?.walletHasSynced = false
         
         if self.coreVC!.walletSync != nil {
             self.coreVC!.walletSync!.stop()
             self.coreVC!.walletSync = nil
         }
-        
-        LightningNodeService.shared.walletReset()
     }
     
     func addLightningTransaction(thisTransaction:Transaction, paymentDetails:PaymentDetails?) {
         
         // Add new transaction.
-        self.setTransactions += [thisTransaction]
-        self.setTransactions = self.setTransactions.performSwapMatching(coreVC: self.coreVC!)
+        self.visibleTransactions += [thisTransaction]
+        self.visibleTransactions = self.visibleTransactions.performSwapMatching(coreVC: self.coreVC!)
         
         // Sort transactions array.
-        self.setTransactions.sort { transaction1, transaction2 in
+        self.visibleTransactions.sort { transaction1, transaction2 in
             transaction1.timestamp > transaction2.timestamp
         }
         
@@ -360,29 +369,14 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         
         // Update balance and transactions.
         self.coreVC!.bittrWallet.satoshisLightning += (thisTransaction.received - thisTransaction.sent)
-        self.coreVC!.bittrWallet.bittrChannel?.received += (thisTransaction.received - thisTransaction.sent)
-        Task {
-            do {
-                self.coreVC!.bittrWallet.lightningChannels = try await LightningNodeService.shared.listChannels()
-            } catch {
-                Log.info("Could not fetch channels.")
-                DispatchQueue.main.async {
-                    SentrySDK.capture(error: error) { scope in
-                        scope.setExtra(value: "HomeViewController row 375", key: "context")
-                    }
-                }
-            }
-        }
+        self.coreVC!.bittrWallet.lightningChannels = BitcoinManager.shared.listChannels()
+        
         if paymentDetails != nil {
-            if self.coreVC!.bittrWallet.transactionsLightning != nil {
-                self.coreVC!.bittrWallet.transactionsLightning! += [paymentDetails!]
-            } else {
-                self.coreVC!.bittrWallet.transactionsLightning = [paymentDetails!]
-            }
+            self.coreVC!.bittrWallet.allTransactions += [paymentDetails!]
         }
         
         // Update balance label.
-        self.setTotalSats(updateTableAfterConversion: false)
+        self.setTotalSats()
         self.moveVC?.updateLabels()
     }
     
@@ -390,7 +384,7 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         
         // Reload wallet when pulling down the view.
         
-        if scrollView.contentOffset.y < -200, self.didStartReset == false, !self.headerSpinner.isAnimating {
+        if scrollView.contentOffset.y < -200, !self.didStartReset, !self.headerSpinner.isAnimating {
             
             if !Reachability.isConnectedToNetwork() {
                 // User not connected to internet.
@@ -398,8 +392,14 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
                 return
             }
             
-            self.didStartReset = true
             self.resetWallet()
+            self.didStartReset = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                // Perform reset.
+                Task {
+                    await self.coreVC!.startWallet()
+                }
+            }
         }
     }
     
@@ -434,18 +434,18 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
     
     @IBAction func balanceDetailsButtonTapped(_ sender: UIButton) {
         
-        if self.headerSpinner.isAnimating {
+        if !self.coreVC!.walletHasSynced {
             // Wallet isn't ready.
             self.showAlert(presentingController: self.coreVC!, title: Language.getWord(withID: "syncingwallet"), message: Language.getWord(withID: "syncingwallet2"), buttons: [Language.getWord(withID: "okay")], actions: nil)
             return
         }
         
-        performSegue(withIdentifier: "HomeToMove", sender: self)
+        self.performSegue(withIdentifier: "HomeToMove", sender: self)
     }
     
     @IBAction func syncingStatusTapped(_ sender: UIButton) {
         
-        if !self.headerSpinner.isAnimating {
+        if self.coreVC!.walletHasSynced {
             if self.couldNotFetchConversion {
                 self.showAlert(presentingController: self.coreVC!, title: Language.getWord(withID: "oops"), message: Language.getWord(withID: "conversionfail"), buttons: [Language.getWord(withID: "okay")], actions: nil)
             } else {

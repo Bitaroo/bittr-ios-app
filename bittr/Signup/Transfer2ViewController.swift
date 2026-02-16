@@ -11,38 +11,36 @@ class Transfer2ViewController: UIViewController {
 
     // Bittr signup successful. Show details for setting up bank transfer.
     
-    // Checkmark
+    // Top items
     @IBOutlet weak var checkView: UIView!
-    @IBOutlet weak var checkmarkImage: UIImageView!
-    
-    // Top labels
     @IBOutlet weak var topLabelOne: UILabel!
     @IBOutlet weak var topLabelTwo: UILabel!
     
+    // View items
     @IBOutlet weak var ibanView: UIView!
     @IBOutlet weak var nameView: UIView!
     @IBOutlet weak var codeView: UIView!
     @IBOutlet weak var nextView: UIView!
     @IBOutlet weak var nextButton: UIButton!
     @IBOutlet weak var nextLabel: UILabel!
-    @IBOutlet weak var contentView: UIView!
     @IBOutlet weak var centerView: UIView!
-    @IBOutlet weak var centerViewCenterY: NSLayoutConstraint!
-    @IBOutlet weak var contentViewHeight: NSLayoutConstraint!
     @IBOutlet weak var screenshotView: UIView!
     @IBOutlet weak var screenshotButton: UIButton!
     @IBOutlet weak var screenshotLabel: UILabel!
     
+    // Main labels
     @IBOutlet weak var ourIbanLabel: UILabel!
     @IBOutlet weak var yourCodeLabel: UILabel!
     @IBOutlet weak var titleOurIBAN: UILabel!
     @IBOutlet weak var titleOurName: UILabel!
     @IBOutlet weak var titleYourCode: UILabel!
     
+    // Copy buttons
     @IBOutlet weak var ibanButton: UIButton!
     @IBOutlet weak var nameButton: UIButton!
     @IBOutlet weak var codeButton: UIButton!
     
+    // Variables
     var coreVC:CoreViewController?
     var signupVC:SignupViewController?
     var ibanVC:RegisterIbanViewController?
@@ -51,12 +49,14 @@ class Transfer2ViewController: UIViewController {
         super.viewDidLoad()
 
         // Corner radii.
-        self.checkView.layer.cornerRadius = 35
-        self.ibanView.layer.cornerRadius = 13
-        self.nameView.layer.cornerRadius = 13
-        self.codeView.layer.cornerRadius = 13
-        self.nextView.layer.cornerRadius = 13
-        self.screenshotView.layer.cornerRadius = 13
+        self.checkView.layer.cornerRadius = 25
+        self.ibanView.layer.cornerRadius = 8
+        self.nameView.layer.cornerRadius = 8
+        self.codeView.layer.cornerRadius = 8
+        self.nextView.layer.cornerRadius = 8
+        self.screenshotView.layer.cornerRadius = 8
+        self.centerView.layer.cornerRadius = 13
+        self.centerView.setShadow()
         
         // Button titles.
         self.nextButton.setTitle("", for: .normal)
@@ -65,22 +65,13 @@ class Transfer2ViewController: UIViewController {
         self.nameButton.setTitle("", for: .normal)
         self.codeButton.setTitle("", for: .normal)
         
-        // Checkmark elements.
-        let viewBorder = CAShapeLayer()
-        viewBorder.strokeColor = Colors.getColor("blackorwhite").cgColor
-        viewBorder.frame = checkView.bounds
-        viewBorder.fillColor = nil
-        viewBorder.path = UIBezierPath(roundedRect: checkView.bounds, cornerRadius: 35).cgPath
-        viewBorder.lineWidth = 2
-        self.checkView.layer.addSublayer(viewBorder)
-        
+        // Set colors, language, data.
         self.changeColors()
         self.setWords()
         self.updateData()
     }
     
     func updateData() {
-        
         // Set data received from bittr API.
         let currentIbanID = self.signupVC?.currentIbanID ?? self.ibanVC!.currentIbanID
         
@@ -94,24 +85,6 @@ class Transfer2ViewController: UIViewController {
                 self.nameButton.accessibilityIdentifier = eachIbanEntity.ourName
                 self.codeButton.accessibilityIdentifier = eachIbanEntity.yourUniqueCode
             }
-        }
-    }
-    
-    
-    override func viewDidAppear(_ animated: Bool) {
-        
-        // Make sure data is updated
-        self.updateData()
-        
-        let centerViewHeight = self.centerView.bounds.height
-        
-        if self.centerView.bounds.height + 40 > self.contentView.bounds.height {
-            
-            NSLayoutConstraint.deactivate([self.contentViewHeight])
-            self.contentViewHeight = NSLayoutConstraint(item: self.contentView, attribute: .height, relatedBy: .equal, toItem: nil, attribute: .notAnAttribute, multiplier: 1, constant: centerViewHeight + 60)
-            NSLayoutConstraint.activate([self.contentViewHeight])
-            self.centerViewCenterY.constant = 0
-            self.view.layoutIfNeeded()
         }
     }
     
@@ -160,9 +133,9 @@ class Transfer2ViewController: UIViewController {
     
     func changeColors() {
         
-        self.checkmarkImage.tintColor = Colors.getColor("blackorwhite")
         self.topLabelOne.textColor = Colors.getColor("blackorwhite")
         self.topLabelTwo.textColor = Colors.getColor("blackorwhite")
+        self.centerView.backgroundColor = Colors.getColor("yelloworblue1")
     }
     
     func setWords() {

@@ -10,15 +10,9 @@ import CoreImage.CIFilterBuiltins
 import CodeScanner
 import LDKNode
 import Sentry
-import BitcoinDevKit
 import AVFoundation
 
 class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMetadataOutputObjectsDelegate {
-
-    // General
-    @IBOutlet weak var downButton: UIButton!
-    @IBOutlet weak var topLabel: UILabel!
-    @IBOutlet weak var topIcon: UIImageView!
     
     // Main scroll view
     @IBOutlet weak var scrollView: UIScrollView!
@@ -168,13 +162,7 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
         self.setWords()
         self.changeColors()
         self.setBasicStyling()
-    }
-    
-    func setShadows(forView:UIView) {
-        forView.layer.shadowColor = UIColor.black.cgColor
-        forView.layer.shadowOffset = CGSize(width: 0, height: 7)
-        forView.layer.shadowRadius = 10.0
-        forView.layer.shadowOpacity = 0.1
+        self.addHeader(iconLight: "iconpiggywhite", iconDark: "iconpiggyyellow", title: Language.getWord(withID: "receivebitcoin"))
     }
     
     func resetQRs(resetAddress:Bool) {
@@ -315,10 +303,6 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
             }
         }
         return UIImage(systemName: "xmark.circle") ?? UIImage()
-    }
-    
-    @IBAction func downButtonTapped(_ sender: UIButton) {
-        self.dismiss(animated: true, completion: nil)
     }
     
     @IBAction func switchTapped(_ sender: UIButton) {

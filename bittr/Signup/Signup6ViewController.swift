@@ -40,9 +40,7 @@ class Signup6ViewController: UIViewController, UITextFieldDelegate {
         if let actualPreviousPin = self.previousPIN {
             if actualPreviousPin == enteredPin {
                 // Pin is correct.
-                // Start wallet.
-                if self.signupVC?.coreVC == nil { Log.info("CoreVC nil in Signup 6.") }
-                self.signupVC?.coreVC?.startLightning()
+                self.signupVC?.coreVC?.userHasSignedIn = true
                 self.signupVC?.enteredPin = ""
                 
                 // Move to next page.
@@ -51,6 +49,10 @@ class Signup6ViewController: UIViewController, UITextFieldDelegate {
                 // Store pin in cache.
                 CacheManager.storePin(pin: actualPreviousPin)
                 
+                // Start wallet.
+                Task {
+                    await self.signupVC?.coreVC?.startWallet()
+                }
             } else {
                 // Pin is incorrect.
                 self.showAlert(presentingController: self.signupVC?.coreVC ?? self.signupVC ?? self, title: Language.getWord(withID: "incorrectpin"), message: Language.getWord(withID: "repeatnumber"), buttons: [Language.getWord(withID: "okay")], actions: nil)
@@ -62,10 +64,10 @@ class Signup6ViewController: UIViewController, UITextFieldDelegate {
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
         
         if segue.identifier == "Signup6ToPin" {
-            if let actualPinVC = segue.destination as? PinViewController {
-                actualPinVC.embeddingView = "signup6"
-                actualPinVC.upperViewController = self
-                actualPinVC.coreVC = self.coreVC ?? self.signupVC?.coreVC
+            if let pinVC = segue.destination as? PinViewController {
+                pinVC.embeddingView = .signup6
+                pinVC.upperViewController = self
+                pinVC.coreVC = self.coreVC ?? self.signupVC?.coreVC
             }
         }
     }

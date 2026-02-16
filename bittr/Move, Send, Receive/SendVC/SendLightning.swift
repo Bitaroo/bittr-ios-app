@@ -7,108 +7,182 @@
 
 import UIKit
 import LDKNode
-import BitcoinDevKit
 import CodeScanner
 import AVFoundation
 import LightningDevKit
 import Sentry
 
+extension SendViewController {
+    
+    func checkSendLightning() {
+        
+        // Check invoice field.
+        let enteredInvoice = (self.toTextField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if enteredInvoice.isEmpty {
+            self.showAlert(presentingController: self, title: Language.getWord(withID: "oops"), message: Language.getWord(withID: "enteraddress"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+            return
+        }
+        
+        // Check amount.
+        let enteredAmount = self.amountTextField.text ?? ""
+        if enteredAmount.isEmpty {
+            // No amount has been entered.
+            if enteredInvoice.lowercased().hasPrefix("ln") {
+                if let parsedInvoice = Bindings.Bolt11Invoice.fromStr(s: enteredInvoice).getValue() {
+                    if let invoiceAmountMilli = parsedInvoice.amountMilliSatoshis() {
+                        // Normal invoice.
+                        let invoiceAmount = Int(invoiceAmountMilli)/1000
+                        self.amountTextField.text = "\(invoiceAmount)"
+                        self.btcLabel.text = "Sats"
+                        self.selectedCurrency = .satoshis
+                        self.confirmLightningTransaction(lnurlinvoice: nil, lnurlNote: nil)
+                    } else {
+                        // Zero invoice, needs amount.
+                        self.showAlert(presentingController: self, title: Language.getWord(withID: "invoice"), message: Language.getWord(withID: "amountmissing"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+                    }
+                } else {
+                    // Invalid lightning invoice
+                    self.showAlert(presentingController: self, title: Language.getWord(withID: "oops"), message: Language.getWord(withID: "enteramount"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+                }
+            } else if enteredInvoice.lowercased().isValidEmail() {
+                // LNURL. No amount needed.
+                self.handleLNURL(code: enteredInvoice.lowercased(), sendVC: self, receiveVC: nil)
+            } else {
+                // Not a lightning invoice, amount is required
+                self.showAlert(presentingController: self, title: Language.getWord(withID: "oops"), message: Language.getWord(withID: "enteramount"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+            }
+        } else {
+            // Convert amount to satoshis based on current currency.
+            var satoshisValue: Int
+            switch self.selectedCurrency {
+            case .satoshis:
+                satoshisValue = Int(enteredAmount.toNumber())
+            case .bitcoin:
+                let btcAmount = enteredAmount.toNumber()
+                guard btcAmount.isFinite && !btcAmount.isNaN else {
+                    Log.info("579 Invalid BTC amount.")
+                    print("⚠️ Warning: Invalid BTC amount: \(btcAmount)")
+                    return
+                }
+                satoshisValue = btcAmount.inSatoshis()
+            case .currency:
+                let fiatAmount = enteredAmount.toNumber()
+                let bitcoinValue = self.getCorrectBitcoinValue(coreVC: self.coreVC!)
+                let btcAmount = fiatAmount / bitcoinValue.currentValue
+                
+                guard btcAmount.isFinite && !btcAmount.isNaN && bitcoinValue.currentValue > 0 else {
+                    Log.info("589 Invalid values.")
+                    print("⚠️ Warning: Invalid values - fiatAmount: \(fiatAmount), bitcoinValue: \(bitcoinValue.currentValue), btcAmount: \(btcAmount)")
+                    return
+                }
+                satoshisValue = btcAmount.inSatoshis()
+            }
+            
+            self.amountTextField.text = "\(satoshisValue)"
+            self.btcLabel.text = "Sats"
+            self.selectedCurrency = .satoshis
+            self.confirmLightningTransaction(lnurlinvoice: nil, lnurlNote: nil)
+        }
+    }
+}
+
 extension UIViewController {
     
-    func confirmLightningTransaction(lnurlinvoice:String?, sendVC:SendViewController?, receiveVC:ReceiveViewController?, lnurlNote:String?) {
+    func confirmLightningTransaction(lnurlinvoice:String?, lnurlNote:String?) {
+        
+        let sendVC = self as? SendViewController
+        let receiveVC = self as? ReceiveViewController
         
         if self.checkInternetConnection() {
             // Set LNURL invoice or manually pasted invoice.
-            let invoiceText = lnurlinvoice ?? sendVC?.toTextField.text
+            let invoiceText = (lnurlinvoice ?? sendVC?.toTextField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             
             // Pay lightning invoice.
-            if invoiceText == nil || invoiceText?.trimmingCharacters(in: .whitespacesAndNewlines) == "" {
-                // Invoice field was left empty.
-            } else {
-                
+            if !invoiceText.isEmpty {
                 // Get current bitcoin value.
                 let bitcoinValue = self.getCorrectBitcoinValue(coreVC: sendVC?.coreVC ?? receiveVC?.coreVC ?? CoreViewController())
                 
                 // Check for LNURL address.
-                if invoiceText!.lowercased().contains("lnurl") || self.isValidEmail(invoiceText!.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)) {
+                if invoiceText.lowercased().contains("lnurl") || invoiceText.lowercased().isValidEmail() {
                     // LNURL code.
-                    self.handleLNURL(code: invoiceText!.replacingOccurrences(of: "lightning:", with: "").trimmingCharacters(in: .whitespacesAndNewlines), sendVC: sendVC, receiveVC: nil)
+                    self.handleLNURL(code: invoiceText.replacingOccurrences(of: "lightning:", with: ""), sendVC: sendVC, receiveVC: nil)
                     
-                } else if let parsedInvoice = Bindings.Bolt11Invoice.fromStr(s: invoiceText!).getValue() {
+                } else if let parsedInvoice = Bindings.Bolt11Invoice.fromStr(s: invoiceText).getValue() {
                     // Lightning invoice.
+                    
+                    var convertedValue = String()
+                    var maximumRoutingFeesSat = Int()
+                    var invoiceAmount = Int()
+                    
                     if let invoiceAmountMilli = parsedInvoice.amountMilliSatoshis() {
+                        // Regular invoice.
+                        
+                        invoiceAmount = Int(invoiceAmountMilli)/1000
                         
                         // Calculate maximum total routing fees.
-                        let maximumRoutingFeesSat = self.getLightningFeesInSatoshis(parsedInvoice: parsedInvoice, amountMsat: nil)
+                        maximumRoutingFeesSat = self.getLightningFeesInSatoshis(parsedInvoice: parsedInvoice, amountMsat: nil)
                         
-                        // Convert invoice amount.
-                        let invoiceAmount = Int(invoiceAmountMilli)/1000
-                        let transactionValue = invoiceAmount.inBTC()
-                        let convertedValue = String(CGFloat(Int(transactionValue*bitcoinValue.currentValue*100))/100)
+                        sendVC?.temporaryIsZeroAmountInvoice = false
+                        receiveVC?.temporaryIsZeroAmountInvoice = false
+                    } else {
+                        // Zero invoice.
                         
-                        // Check if we have sufficient Lightning balance
-                        let availableLightningBalance = (sendVC?.coreVC?.bittrWallet.lightningChannels.first?.outboundCapacityMsat ?? receiveVC?.coreVC?.bittrWallet.lightningChannels.first?.outboundCapacityMsat ?? 0)/1000
-                        if invoiceAmount > availableLightningBalance {
-                            // Check if we have sufficient onchain balance for a swap
-                            self.checkAvailableOnchainBalance(invoiceAmount: invoiceAmount, availableLightningBalance: availableLightningBalance, invoiceText: invoiceText)
+                        invoiceAmount = Int(sendVC?.amountTextField.text?.toNumber() ?? 0)
+                        
+                        if invoiceAmount > 0 {
+                            // Calculate maximum total routing fees.
+                            maximumRoutingFeesSat = self.getLightningFeesInSatoshis(parsedInvoice: parsedInvoice, amountMsat: UInt64(invoiceAmount*1000))
+                        } else {
                             return
                         }
                         
-                        // Proceed with invoice payment.
-                        sendVC?.temporaryInvoiceText = invoiceText!
-                        receiveVC?.temporaryInvoiceText = invoiceText!
-                        sendVC?.temporaryInvoiceAmount = invoiceAmount
-                        receiveVC?.temporaryInvoiceAmount = invoiceAmount
-                        sendVC?.temporaryInvoiceNote = lnurlNote
-                        receiveVC?.temporaryInvoiceNote = lnurlNote
-                        
-                        self.showAlert(
-                            presentingController: self,
-                            title: Language.getWord(withID: "sendtransaction"),
-                            message: Language.getWord(withID: "lightningconfirmation").replacingOccurrences(of: "<amount>", with: String(invoiceAmount)).replacingOccurrences(of: "<currency>", with: bitcoinValue.chosenCurrency).replacingOccurrences(of: "<convertedamount>", with: convertedValue).replacingOccurrences(of: "<fees>", with: String(maximumRoutingFeesSat)),
-                            buttons: [Language.getWord(withID: "cancel"), Language.getWord(withID: "confirm")],
-                            actions: [#selector(self.cancelLightningPayment), #selector(self.performLightningPayment)])
-                    } else {
-                        // Zero invoice.
-                        let invoiceAmount = Int(sendVC?.amountTextField.text?.toNumber() ?? 0)
-                        if invoiceAmount > 0 {
-                            
-                            // Calculate maximum total routing fees.
-                            let maximumRoutingFeesSat = self.getLightningFeesInSatoshis(parsedInvoice: parsedInvoice, amountMsat: UInt64(invoiceAmount*1000))
-                            
-                            // Convert invoice amount.
-                            let transactionValue = invoiceAmount.inBTC()
-                            let convertedValue = String(CGFloat(Int(transactionValue*bitcoinValue.currentValue*100))/100)
-                            
-                            // Check if we have sufficient Lightning balance.
-                            let availableLightningBalance = (sendVC?.coreVC?.bittrWallet.lightningChannels.first?.outboundCapacityMsat ?? receiveVC?.coreVC?.bittrWallet.lightningChannels.first?.outboundCapacityMsat ?? 0)/1000
-                            if invoiceAmount > availableLightningBalance {
-                                // Insufficient Lightning balance.
-                                // Check if we have sufficient onchain balance for a swap.
-                                self.checkAvailableOnchainBalance(invoiceAmount: invoiceAmount, availableLightningBalance: availableLightningBalance, invoiceText: invoiceText)
-                                return
-                            }
-                            
-                            sendVC?.temporaryInvoiceText = invoiceText!
-                            receiveVC?.temporaryInvoiceText = invoiceText!
-                            sendVC?.temporaryInvoiceAmount = invoiceAmount
-                            receiveVC?.temporaryInvoiceAmount = invoiceAmount
-                            sendVC?.temporaryInvoiceNote = lnurlNote
-                            receiveVC?.temporaryInvoiceNote = lnurlNote
-                            sendVC?.temporaryIsZeroAmountInvoice = true
-                            receiveVC?.temporaryIsZeroAmountInvoice = true
-                            
-                            self.showAlert(
-                                presentingController: self,
-                                title: Language.getWord(withID: "sendtransaction"),
-                                message: Language.getWord(withID: "lightningconfirmation").replacingOccurrences(of: "<amount>", with: String(invoiceAmount)).replacingOccurrences(of: "<currency>", with: bitcoinValue.chosenCurrency).replacingOccurrences(of: "<convertedamount>", with: convertedValue).replacingOccurrences(of: "<fees>", with: String(maximumRoutingFeesSat)),
-                                buttons: [Language.getWord(withID: "cancel"), Language.getWord(withID: "confirm")],
-                                actions: [#selector(self.cancelLightningPayment), #selector(self.performLightningPayment)])
-                        }
+                        sendVC?.temporaryIsZeroAmountInvoice = true
+                        receiveVC?.temporaryIsZeroAmountInvoice = true
                     }
+                    
+                    // Convert invoice amount.
+                    let transactionValue = invoiceAmount.inBTC()
+                    convertedValue = String(CGFloat(Int(transactionValue*bitcoinValue.currentValue*100))/100)
+                    
+                    // Check if we have sufficient Lightning balance.
+                    let availableLightningBalance = ((sendVC?.coreVC ?? receiveVC?.coreVC)!.bittrWallet.lightningChannels.getActiveChannel()?.outboundCapacityMsat ?? 0)/1000
+                    if invoiceAmount > availableLightningBalance {
+                        // Insufficient Lightning balance.
+                        // Check if we have sufficient onchain balance for a swap.
+                        self.checkAvailableOnchainBalance(invoiceAmount: invoiceAmount, availableLightningBalance: availableLightningBalance, invoiceText: invoiceText)
+                        return
+                    }
+                    
+                    // Proceed with invoice payment.
+                    sendVC?.temporaryInvoiceText = invoiceText
+                    receiveVC?.temporaryInvoiceText = invoiceText
+                    sendVC?.temporaryInvoiceAmount = invoiceAmount
+                    receiveVC?.temporaryInvoiceAmount = invoiceAmount
+                    sendVC?.temporaryInvoiceNote = lnurlNote
+                    receiveVC?.temporaryInvoiceNote = lnurlNote
+                    
+                    // Confirm details.
+                    self.showAlert(
+                        presentingController: self,
+                        title: Language.getWord(withID: "sendtransaction"),
+                        message: Language.getWord(withID: "lightningconfirmation")
+                            .replacingOccurrences(of: "<amount>", with: String(invoiceAmount))
+                            .replacingOccurrences(of: "<currency>", with: bitcoinValue.chosenCurrency)
+                            .replacingOccurrences(of: "<convertedamount>", with: convertedValue)
+                            .replacingOccurrences(of: "<fees>", with: String(maximumRoutingFeesSat)),
+                        buttons: [Language.getWord(withID: "cancel"), Language.getWord(withID: "confirm")],
+                        actions: [#selector(self.cancelLightningPayment), #selector(self.performLightningPayment)])
+                } else {
+                    // Invalid invoice.
+                    Log.info("Invalid invoice: \(invoiceText)")
+                    SentrySDK.capture(message: "Invalid invoice.") { scope in
+                        scope.setExtra(value: "SendLightning row 180", key: "context")
+                    }
+                    self.showAlert(presentingController: self, title: Language.getWord(withID: "oops"), message: Language.getWord(withID: "invalidinvoice2").replacingOccurrences(of: "<invoice>", with: invoiceText), buttons: [Language.getWord(withID: "okay")], actions: nil)
                 }
             }
         } else {
+            // There's no internet connection.
             self.showAlert(presentingController: self, title: Language.getWord(withID: "checkyourconnection"), message: Language.getWord(withID: "trytoconnect"), buttons: [Language.getWord(withID: "okay")], actions: nil)
         }
     }
@@ -178,7 +252,7 @@ extension UIViewController {
         
         // Reset helper text to default
         if let sendVC = sendVC {
-            let lightningSats = sendVC.coreVC?.bittrWallet.lightningChannels.first?.outboundCapacityMsat ?? 0
+            let lightningSats = sendVC.coreVC?.bittrWallet.lightningChannels.getActiveChannel()?.outboundCapacityMsat ?? 0
             sendVC.availableAmount.text = Language.getWord(withID:"youcansend").replacingOccurrences(of: "<amount>", with: "\(lightningSats/1000)".addSpaces())
         }
         sendVC?.temporaryInvoiceNote = nil
@@ -199,28 +273,31 @@ extension UIViewController {
         
         Task {
             // Check peer connection.
-            if await self.isConnectedToPeer() {
+            if self.isConnectedToPeer() {
                 // Is connected to peer.
                 
-                let invoiceText = sendVC?.temporaryInvoiceText ?? receiveVC!.temporaryInvoiceText
+                // Get invoice, amount, and invoice type.
+                let invoiceText = (sendVC?.temporaryInvoiceText ?? receiveVC!.temporaryInvoiceText).replacingOccurrences(of: " ", with: "")
+                let invoiceAmount = sendVC?.temporaryInvoiceAmount ?? receiveVC!.temporaryInvoiceAmount
+                let isZeroAmountInvoice = sendVC?.temporaryIsZeroAmountInvoice ?? receiveVC!.temporaryIsZeroAmountInvoice
+                
+                // Reset variables.
                 sendVC?.temporaryInvoiceText = ""
                 receiveVC?.temporaryInvoiceText = ""
-                let invoiceAmount = sendVC?.temporaryInvoiceAmount ?? receiveVC!.temporaryInvoiceAmount
                 sendVC?.temporaryInvoiceAmount = 0
                 receiveVC?.temporaryInvoiceAmount = 0
-                let isZeroAmountInvoice = sendVC?.temporaryIsZeroAmountInvoice ?? receiveVC!.temporaryIsZeroAmountInvoice
                 sendVC?.temporaryIsZeroAmountInvoice = false
                 receiveVC?.temporaryIsZeroAmountInvoice = false
                 
-                print("Invoice text: " + String(invoiceText.replacingOccurrences(of: " ", with: "")))
+                print("Invoice text: " + String(invoiceText))
                 
                 do {
                     if isZeroAmountInvoice {
-                        let _ = try await LightningNodeService.shared.sendZeroAmountPayment(invoice: Bolt11Invoice.fromStr(invoiceStr: String(invoiceText.replacingOccurrences(of: " ", with: ""))), amount: invoiceAmount)
-                        SentrySDK.metrics.increment(key: "lightning.payment.success")
+                        let _ = try await BitcoinManager.shared.sendZeroAmountPayment(invoice: Bolt11Invoice.fromStr(invoiceStr: invoiceText), amount: invoiceAmount)
+                        SentrySDK.metrics.count(key: "lightning.payment.success")
                     } else {
-                        let _ = try await LightningNodeService.shared.sendPayment(invoice: Bolt11Invoice.fromStr(invoiceStr: String(invoiceText.replacingOccurrences(of: " ", with: ""))))
-                        SentrySDK.metrics.increment(key: "lightning.payment.success")
+                        let _ = try await BitcoinManager.shared.sendPayment(invoice: Bolt11Invoice.fromStr(invoiceStr: invoiceText))
+                        SentrySDK.metrics.count(key: "lightning.payment.success")
                     }
                 } catch {
                     let errorMessage:String = {
@@ -239,12 +316,12 @@ extension UIViewController {
                         SentrySDK.capture(error: error) { scope in
                             scope.setExtra(value: "SendLightning row 233", key: "context")
                         }
-                        SentrySDK.metrics.increment(key: "lightning.payment.failure.1")
+                        SentrySDK.metrics.count(key: "lightning.payment.failure.1")
                     }
                 }
             } else {
                 // Not connected to peer.
-                if await LightningNodeService.shared.didEstablishPeerConnection() {
+                if await BitcoinManager.shared.didEstablishPeerConnection() {
                     // Did reconnect.
                     Log.info("Did reconnect to peer.")
                     DispatchQueue.main.async {
@@ -257,39 +334,9 @@ extension UIViewController {
                         sendVC?.nextLabel.alpha = 1
                         sendVC?.arrowIcon.alpha = 1
                         sendVC?.nextSpinner.stopAnimating()
-                        self.showAlert(presentingController: self, title: Language.getWord(withID: "bittrpeer"), message: Language.getWord(withID: "bittrpeer3"), buttons: [Language.getWord(withID: "close"), Language.getWord(withID: "connect")], actions: [nil, #selector(self.tryPeerReconnection)])
-                        SentrySDK.metrics.increment(key: "lightning.payment.failure.2")
+                        self.showAlert(presentingController: self, title: Language.getWord(withID: "bittrpeer"), message: Language.getWord(withID: "bittrpeer3"), buttons: [Language.getWord(withID: "close"), Language.getWord(withID: "connect")], actions: [nil, #selector(self.performLightningPayment)])
+                        SentrySDK.metrics.count(key: "lightning.payment.failure.2")
                     }
-                }
-            }
-        }
-    }
-    
-    @objc func tryPeerReconnection() {
-        self.hideAlert()
-        
-        let sendVC = self as? SendViewController
-        let receiveVC = self as? ReceiveViewController
-        
-        sendVC?.nextLabel.alpha = 0
-        sendVC?.arrowIcon.alpha = 0
-        sendVC?.nextSpinner.startAnimating()
-        
-        Task {
-            if await LightningNodeService.shared.didEstablishPeerConnection() {
-                // Did reconnect.
-                Log.info("Did reconnect to peer.")
-                DispatchQueue.main.async {
-                    self.performLightningPayment()
-                }
-            } else {
-                // Can't reconnect.
-                Log.info("Could not reconnect to peer.")
-                DispatchQueue.main.async {
-                    sendVC?.nextLabel.alpha = 1
-                    sendVC?.arrowIcon.alpha = 1
-                    sendVC?.nextSpinner.stopAnimating()
-                    self.showAlert(presentingController: self, title: Language.getWord(withID: "bittrpeer"), message: Language.getWord(withID: "bittrpeer3"), buttons: [Language.getWord(withID: "close"), Language.getWord(withID: "connect")], actions: [nil, #selector(self.tryPeerReconnection)])
                 }
             }
         }
@@ -321,7 +368,7 @@ extension UIViewController {
         
         // Reset helper text to default
         if let sendVC = sendVC {
-            let lightningSats = sendVC.coreVC?.bittrWallet.lightningChannels.first?.outboundCapacityMsat ?? 0
+            let lightningSats = sendVC.coreVC?.bittrWallet.lightningChannels.getActiveChannel()?.outboundCapacityMsat ?? 0
             sendVC.availableAmount.text = Language.getWord(withID:"youcansend").replacingOccurrences(of: "<amount>", with: "\(lightningSats/1000)".addSpaces())
         }
     }
@@ -340,28 +387,20 @@ extension UIViewController {
             // First dismiss the current view controller
             self.dismiss(animated: true) {
                 // Then navigate through the existing segue pattern
+                homeVC.isFromLightningPayment = true
+                homeVC.pendingLightningInvoice = pendingInvoice
                 homeVC.performSegue(withIdentifier: "HomeToMove", sender: homeVC)
-                
-                // After a short delay, trigger the swap button tap to go directly to swap
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    if let moveVC = homeVC.presentedViewController as? MoveViewController {
-                        // Set a flag to indicate this is from a Lightning payment
-                        moveVC.isFromLightningPayment = true
-                        moveVC.pendingLightningInvoice = pendingInvoice
-                        moveVC.performSegue(withIdentifier: "MoveToSwap", sender: moveVC)
-                    }
-                }
             }
         }
     }
     
-    func addNewPaymentToTable(thisPayment:PaymentDetails, delegate:Any?) {
+    func addNewPaymentToTable(thisPayment:PaymentDetails) {
         self.hideAlert()
         
         // Set view controllers.
-        let sendVC = delegate as? SendViewController
-        let receiveVC = delegate as? ReceiveViewController
-        let swapVC = delegate as? SwapViewController
+        let sendVC = self as? SendViewController
+        let receiveVC = self as? ReceiveViewController
+        let swapVC = self as? SwapViewController
         let coreVC = sendVC?.coreVC ?? receiveVC?.coreVC ?? swapVC?.coreVC
         
         // Update views.
@@ -372,7 +411,7 @@ extension UIViewController {
         
         // Cache invoice note.
         if let temporaryInvoiceNote = (sendVC?.temporaryInvoiceNote ?? receiveVC?.temporaryInvoiceNote) {
-            CacheManager.storeTransactionNote(txid: thisPayment.kind.preimageAsString ?? thisPayment.id, note: temporaryInvoiceNote)
+            CacheManager.storeTransactionNote(txid: thisPayment.kind.transactionID ?? thisPayment.id, note: temporaryInvoiceNote)
             sendVC?.temporaryInvoiceNote = nil
             receiveVC?.temporaryInvoiceNote = nil
         }

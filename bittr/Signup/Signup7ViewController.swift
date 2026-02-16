@@ -11,11 +11,9 @@ class Signup7ViewController: UIViewController {
 
     // Confirmation of created wallet. Sign up with bittr or skip directly to wallet.
     
-    // Checkmark
+    // Top items
+    @IBOutlet weak var centerCard: UIView!
     @IBOutlet weak var checkView: UIView!
-    @IBOutlet weak var checkmarkImage: UIImageView!
-    
-    // Top labels
     @IBOutlet weak var topLabelOne: UILabel!
     @IBOutlet weak var topLabelTwo: UILabel!
     @IBOutlet weak var topLabelTwoTop: NSLayoutConstraint!
@@ -36,11 +34,10 @@ class Signup7ViewController: UIViewController {
     @IBOutlet weak var spinner1: UIActivityIndicatorView!
     @IBOutlet weak var articleImage: UIImageView!
     @IBOutlet weak var articleTitle: UILabel!
-    
-    // Variables
     let pageArticle1Slug = "what-is-bittr"
     var pageArticle1 = Article()
-    var embeddedInBuyVC = false
+    
+    // Variables
     var coreVC:CoreViewController?
     var signupVC:SignupViewController?
     var ibanVC:RegisterIbanViewController?
@@ -50,10 +47,13 @@ class Signup7ViewController: UIViewController {
         
         // Corner radii.
         self.checkView.layer.cornerRadius = 25
-        self.partnerView.layer.cornerRadius = 13
-        self.continueView.layer.cornerRadius = 13
-        self.cardView.layer.cornerRadius = 13
-        self.imageContainer.layer.cornerRadius = 13
+        self.partnerView.layer.cornerRadius = 8
+        self.continueView.layer.cornerRadius = 8
+        self.cardView.layer.cornerRadius = 8
+        self.imageContainer.layer.cornerRadius = 8
+        self.centerCard.layer.cornerRadius = 13
+        self.cardView.setShadow()
+        self.centerCard.setShadow()
         
         // Button titles
         self.partnerButton.setTitle("", for: .normal)
@@ -61,6 +61,7 @@ class Signup7ViewController: UIViewController {
         self.skipButton.setTitle("", for: .normal)
         self.articleButton.setTitle("", for: .normal)
         
+        // Set language, colors, article.
         self.changeColors()
         self.setWords()
         Task {
@@ -86,12 +87,6 @@ class Signup7ViewController: UIViewController {
         // Proceed to bittr signup.
         self.signupVC?.moveToPage(10)
         self.ibanVC?.moveToPage(1)
-        
-        // Trigger auto-focus on IBAN field after navigation
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            // Use the stored reference to Transfer1ViewController
-            self.ibanVC?.transfer1VC?.triggerIbanAutoFocus()
-        }
     }
     
     @IBAction func articleButtonTapped(_ sender: UIButton) {
@@ -104,6 +99,7 @@ class Signup7ViewController: UIViewController {
         
         self.topLabelOne.textColor = Colors.getColor("blackorwhite")
         self.topLabelTwo.textColor = Colors.getColor("blackorwhite")
+        self.centerCard.backgroundColor = Colors.getColor("yelloworblue1")
         
         if CacheManager.darkModeIsOn() {
             self.skipLabel.textColor = Colors.getColor("blackorwhite")
@@ -113,11 +109,13 @@ class Signup7ViewController: UIViewController {
     }
     
     override func viewWillAppear(_ animated: Bool) {
-        if self.embeddedInBuyVC {
+        
+        if self.ibanVC != nil {
+            // We're in the Buy section, no need to show the "Wallet is ready" confirmation.
             self.checkView.alpha = 0
             self.topLabelOne.alpha = 0
             self.topLabelTwo.font = UIFont(name: "Gilroy-Bold", size: 16)
-            self.topLabelTwoTop.constant = -86
+            self.topLabelTwoTop.constant = -76
             self.skipLabel.alpha = 0
             self.skipButton.alpha = 0
             self.view.layoutIfNeeded()

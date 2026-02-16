@@ -23,9 +23,9 @@ extension HomeViewController {
         self.headerLabel.textColor = Colors.getColor("whiteoryellow")
         self.headerSpinner.color = Colors.getColor("whiteoryellow")
         
-        self.sendButtonView.backgroundColor = Colors.getColor("white0.7orblue1")
-        self.receiveButtonView.backgroundColor = Colors.getColor("white0.7orblue1")
-        self.buyButtonView.backgroundColor = Colors.getColor("white0.7orblue1")
+        self.sendButtonView.backgroundColor = Colors.getColor("white0.7orblue2")
+        self.receiveButtonView.backgroundColor = Colors.getColor("white0.7orblue2")
+        self.buyButtonView.backgroundColor = Colors.getColor("white0.7orblue2")
         
         self.sendLabel.textColor = Colors.getColor("blackorwhite")
         self.receiveLabel.textColor = Colors.getColor("blackorwhite")
@@ -47,27 +47,36 @@ extension HomeViewController {
         
         self.backgroundColorView.backgroundColor = Colors.getColor("yelloworblue3")
         self.backgroundColorTopView.backgroundColor = Colors.getColor("yelloworblue3")
-        self.balanceCard.backgroundColor = Colors.getColor("yelloworblue2")
-        self.conversionLabel.textColor = Colors.getColor("black0.5orwhite0.5")
-        
-        self.satsLabel.textColor = Colors.getColor("blackorwhite")
+        self.bottomCurve.fillColor = Colors.getColor("yelloworblue3")
+        self.balanceCard.backgroundColor = Colors.getColor("yelloworblue3")
         
         if CacheManager.darkModeIsOn() {
-            self.yellowCurve.image = UIImage(named: "yellowcurvedark")
             self.bitcoinSign.image = UIImage(named: "gilroybitcoinwhite")
             self.headerPiggyImage.image = UIImage(named: "iconpiggyyellow")
             self.headerDetailsImage.image = UIImage(named: "icondetailsyellow")
             self.headerCurrencyImage.image = UIImage(named: "iconexchangeyellow")
+            self.conversionLabel.textColor = UIColor(red: 170/255, green: 190/255, blue: 217/255, alpha: 1)
         } else {
-            self.yellowCurve.image = UIImage(named: "yellowcurve")
             self.bitcoinSign.image = UIImage(named: "gilroybitcoin")
             self.headerPiggyImage.image = UIImage(named: "iconpiggywhite")
             self.headerDetailsImage.image = UIImage(named: "icondetailswhite")
             self.headerCurrencyImage.image = UIImage(named: "iconexchange")
+            self.conversionLabel.textColor = UIColor(red: 201/255, green: 154/255, blue: 0/255, alpha: 1)
         }
         
         if self.balanceLabel.alpha == 1 {
-            self.setTotalSats(updateTableAfterConversion: false)
+            if let actualCachedBalance = CacheManager.getCachedData(key: "satsbalance") as? String {
+                self.loadBalanceLabel(amount: actualCachedBalance)
+                self.setConversion()
+                
+                // Update table.
+                self.reloadTransactionsTable()
+                self.calculateProfit()
+            }
+        }
+        
+        if self.noTransactionsLabel.alpha == 1 {
+            self.setNoTransactionsLabel()
         }
     }
 }

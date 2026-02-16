@@ -10,12 +10,10 @@ import LDKNode
 import UserNotifications
 import LightningDevKit
 import Sentry
-import BitcoinDevKit
 
 class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificationCenterDelegate {
 
     // General
-    @IBOutlet weak var downButton: UIButton!
     @IBOutlet weak var mainScrollView: UIScrollView!
     @IBOutlet weak var mainContentView: UIView!
     @IBOutlet weak var mainContentViewBottom: NSLayoutConstraint!
@@ -25,8 +23,6 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
     @IBOutlet weak var centerCard: UIView!
     @IBOutlet weak var centerCardLeading: NSLayoutConstraint!
     @IBOutlet weak var centerBackground: UIButton!
-    @IBOutlet weak var swapIcon: UIImageView!
-    @IBOutlet weak var topLabel: UILabel!
     @IBOutlet weak var subtitleLabel: UILabel!
     @IBOutlet weak var moveLabel: UILabel!
     @IBOutlet weak var amountTextField: UITextField!
@@ -37,6 +33,7 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
     @IBOutlet weak var fromButton: UIButton!
     
     // Available view
+    @IBOutlet weak var bdkSpinner: UIActivityIndicatorView!
     @IBOutlet weak var availableAmountLabel: UILabel!
     @IBOutlet weak var availableButton: UIButton!
     @IBOutlet weak var questionMark: UIImageView!
@@ -90,12 +87,10 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
     var pendingOnchainAddress = ""
     var pendingOnchainAmount = 0
     var tappedSwapTransaction:Swap?
+    var highestFeePerVbyte:Float?
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        
-        // Add notification observer for swap updates
-        NotificationCenter.default.addObserver(self, selector: #selector(handleSwapNotification), name: NSNotification.Name(rawValue: "swapNotification"), object: nil)
         
         // Clear any stale data if this is a manual navigation (not from payment)
         if !self.isFromLightningPayment && !self.isFromOnchainPayment && !self.isFromBackgroundNotification {
@@ -104,7 +99,6 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
         }
         
         // Button titles
-        self.downButton.setTitle("", for: .normal)
         self.centerBackground.setTitle("", for: .normal)
         self.contentBackground.setTitle("", for: .normal)
         self.nextButton.setTitle("", for: .normal)
@@ -114,43 +108,27 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
         self.downloadButton.setTitle("", for: .normal)
         self.statusQuestionButton.setTitle("", for: .normal)
         
-        // Center card styling
+        // Corner radii
         self.centerCard.layer.cornerRadius = 13
-        self.centerCard.layer.shadowColor = UIColor.black.cgColor
-        self.centerCard.layer.shadowOffset = CGSize(width: 0, height: 7)
-        self.centerCard.layer.shadowRadius = 10.0
-        self.centerCard.layer.shadowOpacity = 0.1
-        
-        // Confirm card styling
         self.confirmCard.layer.cornerRadius = 13
-        self.confirmCard.layer.shadowColor = UIColor.black.cgColor
-        self.confirmCard.layer.shadowOffset = CGSize(width: 0, height: 7)
-        self.confirmCard.layer.shadowRadius = 10.0
-        self.confirmCard.layer.shadowOpacity = 0.1
         self.confirmDirection.layer.cornerRadius = 8
         self.confirmAmount.layer.cornerRadius = 8
         self.confirmFees.layer.cornerRadius = 8
         self.confirmStatus.layer.cornerRadius = 8
         self.downloadView.layer.cornerRadius = 8
+        self.amountTextField.layer.cornerRadius = 8
+        self.fromView.layer.cornerRadius = 8
+        self.nextView.layer.cornerRadius = 8
+        
+        // Shadows
+        self.centerCard.setShadow()
+        self.confirmCard.setShadow()
+        self.fromView.setShadow()
+        self.amountTextField.setShadow()
         
         // Amount text field
         self.amountTextField.delegate = self
         self.amountTextField.inputAccessoryView = createInputAccessoryView()
-        self.amountTextField.layer.cornerRadius = 8
-        self.amountTextField.layer.shadowColor = UIColor.black.cgColor
-        self.amountTextField.layer.shadowOffset = CGSize(width: 0, height: 7)
-        self.amountTextField.layer.shadowRadius = 10.0
-        self.amountTextField.layer.shadowOpacity = 0.1
-        
-        // From view
-        self.fromView.layer.cornerRadius = 8
-        self.fromView.layer.shadowColor = UIColor.black.cgColor
-        self.fromView.layer.shadowOffset = CGSize(width: 0, height: 7)
-        self.fromView.layer.shadowRadius = 10.0
-        self.fromView.layer.shadowOpacity = 0.1
-        
-        // Next view
-        self.nextView.layer.cornerRadius = 8
         
         // Available amount
         self.calculateSendableAmount()
@@ -158,6 +136,7 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
         // Set colors and language
         self.changeColors()
         self.setLanguage()
+        self.addHeader(iconLight: "iconswapwhite", iconDark: "iconswap", title: Language.getWord(withID: "swapfunds"))
         
         // Check if there's an ongoing swap and automatically show it (only if from background notification)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
@@ -257,12 +236,8 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
     
     func calculateSendableAmount() {
         
-        let activeChannel: LDKNode.ChannelDetails? = {
-            for eachChannel in self.coreVC!.bittrWallet.lightningChannels {
-                if eachChannel.isChannelReady { return eachChannel }
-            }
-            return nil
-        }()
+        self.bdkSpinner.stopAnimating()
+        let activeChannel:LDKNode.ChannelDetails? = self.coreVC!.bittrWallet.lightningChannels.getActiveChannel()
         
         if activeChannel == nil {
             // There is no active Lightning channel.
@@ -277,6 +252,12 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
             } else {
                 // We can send our available channel space, if we have enough onchain satoshis.
                 
+                if BitcoinManager.shared.bdkWallet == nil || !BitcoinManager.shared.bdkWalletHasBeenScanned {
+                    Log.info("BDK wallet isn't available yet.")
+                    self.bdkWalletUnavailable()
+                    return
+                }
+                
                 if self.coreVC!.bittrWallet.satoshisOnchain == 0 {
                     // There are no onchain funds.
                     self.availableAmountLabel.text = Language.getWord(withID: "satsatatime").replacingOccurrences(of: "<amount>", with: "0")
@@ -287,37 +268,43 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
                 let availableChannelSpace:Int = Int(activeChannel!.channelValueSats) - Int(activeChannel!.outboundCapacityMsat/1000) - Int(activeChannel!.unspendablePunishmentReserve ?? 0) - Int(activeChannel!.counterpartyUnspendablePunishmentReserve)
                 
                 // Calculate available onchain satoshis minus fast fee.
-                if let actualWallet = LightningNodeService.shared.getWallet() {
-                    
-                    // Calculate maximum sendable onchain amount at lowest fee.
-                    let maximumSendableOnchainBtc = self.getMaximumSendableSats(coreVC:self.coreVC!) ?? self.coreVC!.bittrWallet.satoshisOnchain.inBTC()
-                    let maximumSendableOnchainSats = CGFloat(maximumSendableOnchainBtc).inSatoshis()
-                    
-                    do {
-                        // Get fees.
-                        let feeEstimates = try LightningNodeService.shared.getEsploraClient()!.getFeeEstimates()
-                        // Select highest fee.
-                        let highestFeePerVbyte = Float(Int(feeEstimates[1]!*10))/10
-                        // Get own onchain address.
-                        let actualAddress:String = actualWallet.peekAddress(keychain: .external, index: 0).address.description
-                        // Calculate transaction size.
-                        let sizeinVbytes = try self.getSize(address: actualAddress, amountSats: maximumSendableOnchainSats, wallet: actualWallet)
-                        // Calculate highest fee in satoshis.
-                        let satoshisFee:Int = Int(highestFeePerVbyte * Float(sizeinVbytes))
-                        
-                        // Onchain satoshis minus highest fee.
-                        let sendableSatoshis = self.coreVC!.bittrWallet.satoshisOnchain - satoshisFee
-                        
-                        // Set label.
+                // Calculate maximum sendable onchain amount at lowest fee.
+                let maximumSendableOnchainBtc = self.getMaximumSendableSats(coreVC:self.coreVC!) ?? self.coreVC!.bittrWallet.satoshisOnchain.inBTC()
+                let maximumSendableOnchainSats = CGFloat(maximumSendableOnchainBtc).inSatoshis()
+                
+                Task {
+                    let feeEstimates = await BitcoinManager.shared.getFeeEstimates()
+                    if feeEstimates == nil {
+                        Log.info("Could not fetch fee estimates.")
                         DispatchQueue.main.async {
-                            if sendableSatoshis > availableChannelSpace {
-                                // We have enough onchain satoshis to fill up the entire channel.
-                                self.availableAmountLabel.text = Language.getWord(withID: "satsatatime").replacingOccurrences(of: "<amount>", with: "\(availableChannelSpace)".addSpaces())
-                            } else {
-                                // We don't have enough onchain satoshis to fill up the entire channel.
-                                self.availableAmountLabel.text = Language.getWord(withID: "satsatatime").replacingOccurrences(of: "<amount>", with: "\(sendableSatoshis)".addSpaces())
-                            }
+                            self.availableAmountLabel.text = Language.getWord(withID: "satsatatime").replacingOccurrences(of: "<amount>", with: "0")
                         }
+                        return
+                    }
+                    
+                    // Select highest fee.
+                    self.highestFeePerVbyte = Float(feeEstimates!["fastestFee"] as! Double)
+                    
+                    // Get own onchain address.
+                    let actualAddress:String? = self.getCachedOnchainAddress() ?? BitcoinManager.shared.getNewOnchainAddress()
+                    
+                    if actualAddress == nil {
+                        Log.info("Could not fetch address.")
+                        DispatchQueue.main.async {
+                            self.availableAmountLabel.text = Language.getWord(withID: "satsatatime").replacingOccurrences(of: "<amount>", with: "0")
+                        }
+                        return
+                    }
+                    
+                    // Cache address in case no onchain address is currently cached.
+                    if self.getCachedOnchainAddress() == nil {
+                        CacheManager.storeLastAddress(newAddress: actualAddress!)
+                    }
+                    
+                    var sizeinVbytes:UInt64
+                    do {
+                        // Calculate transaction size.
+                        sizeinVbytes = try BitcoinManager.shared.getSize(address: actualAddress!, amountSats: maximumSendableOnchainSats)
                     } catch {
                         Log.info("Error: \(error.localizedDescription)")
                         SentrySDK.capture(error: error) { scope in
@@ -326,15 +313,55 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
                         DispatchQueue.main.async {
                             self.availableAmountLabel.text = Language.getWord(withID: "satsatatime").replacingOccurrences(of: "<amount>", with: "0")
                         }
+                        return
                     }
-                } else {
-                    Log.info("Cannot get BDK wallet in SwapVC.")
-                    SentrySDK.capture(message: "Cannot get BDK wallet in SwapVC.") { scope in
-                        scope.setExtra(value: "SwapVC row 319", key: "context")
+                    
+                    // Calculate highest fee in satoshis.
+                    let satoshisFee:Int = Int(self.highestFeePerVbyte! * Float(sizeinVbytes))
+                    
+                    // Onchain satoshis minus highest fee.
+                    let sendableSatoshis = self.coreVC!.bittrWallet.satoshisOnchain - satoshisFee
+                    
+                    // Set label.
+                    DispatchQueue.main.async {
+                        if sendableSatoshis > availableChannelSpace {
+                            // We have enough onchain satoshis to fill up the entire channel.
+                            self.availableAmountLabel.text = Language.getWord(withID: "satsatatime").replacingOccurrences(of: "<amount>", with: "\(availableChannelSpace)".addSpaces())
+                        } else {
+                            // We don't have enough onchain satoshis to fill up the entire channel.
+                            self.availableAmountLabel.text = Language.getWord(withID: "satsatatime").replacingOccurrences(of: "<amount>", with: "\(sendableSatoshis)".addSpaces())
+                        }
                     }
-                    self.availableAmountLabel.text = Language.getWord(withID: "satsatatime").replacingOccurrences(of: "<amount>", with: "0")
                 }
             }
+        }
+    }
+    
+    func bdkWalletUnavailable() {
+        self.availableAmountLabel.text = Language.getWord(withID: "satsatatime").replacingOccurrences(of: "<amount>", with: "0")
+        self.bdkSpinner.startAnimating()
+        self.showAlert(presentingController: self, title: Language.getWord(withID: "syncing"), message: Language.getWord(withID: "awaitingbdksync"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+        
+        if !BitcoinManager.shared.bdkWalletIsScanning {
+            Log.info("BDK wallet isn't scanning. Will start scan.")
+            
+            BitcoinManager.shared.didStartBDK { success in
+                if success {
+                    Log.info("Did start BDK.")
+                    BitcoinManager.shared.didSyncBdkWallet { hasBeenSynced in
+                        if hasBeenSynced {
+                            Log.info("Did scan BDK wallet.")
+                            self.calculateSendableAmount()
+                        } else {
+                            Log.info("Could not scan BDK wallet.")
+                        }
+                    }
+                } else {
+                    Log.info("Could not start BDK.")
+                }
+            }
+        } else {
+            Log.info("Waiting for BDK wallet to finish scanning.")
         }
     }
     
@@ -382,9 +409,18 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
         
         if self.nextSpinner.isAnimating { return }
         
+        if self.swapDirection == .onchainToLightning && (BitcoinManager.shared.bdkWallet == nil || !BitcoinManager.shared.bdkWalletHasBeenScanned) {
+            Log.info("BDK wallet isn't available yet.")
+            self.bdkWalletUnavailable()
+            return
+        }
+        
         let amountToBeSent = Int((self.amountTextField.text ?? "0").toNumber())
         if amountToBeSent != 0 {
-            let maxAmount = self.homeVC?.coreVC?.bittrWallet.bittrChannel?.receivableMaximum ?? 0
+            // Get active channel.
+            let activeChannel:LDKNode.ChannelDetails? = self.coreVC!.bittrWallet.lightningChannels.getActiveChannel()
+            
+            let maxAmount = (activeChannel?.inboundHtlcMaximumMsat ?? 0)/1000
             if amountToBeSent > maxAmount {
                 // You can't receive or send this much.
                 self.showAlert(presentingController: self, title: Language.getWord(withID: "swapfunds2"), message: Language.getWord(withID: "swapamountexceeded").replacingOccurrences(of: "<amount>", with: "\(maxAmount)"), buttons: [Language.getWord(withID: "okay")], actions: nil)
@@ -718,47 +754,43 @@ class SwapViewController: UIViewController, UITextFieldDelegate, UNUserNotificat
         }
     }
     
-    @objc func handleSwapNotification(notification: NSNotification) {
-        if let userInfo = notification.userInfo as? [String: Any],
-           let swapID = userInfo["swap_id"] as? String {
+    func handleSwapNotification(_ notification: BittrNotification) {
+        Log.info("Received swap notification.")
+        
+        guard notification.swapID != nil else { return }
+        guard let ongoingSwap = self.coreVC?.bittrWallet.ongoingSwap else { return }
+        
+        // Set up the confirm view with loaded data
+        self.swapDirection = ongoingSwap.swapDirection
+        
+        // Ensure view is loaded before accessing UI elements
+        DispatchQueue.main.async {
+            // Update UI labels
+            self.confirmDirectionLabel?.text = ongoingSwap.dateID.contains("onchain to lightning") ?
+                Language.getWord(withID: "onchaintolightning") :
+                Language.getWord(withID: "lightningtoonchain")
+            self.confirmAmountLabel?.text = "\(ongoingSwap.satoshisAmount)".addSpaces() + " sats"
+            self.confirmFeesLabel?.text = "\((ongoingSwap.lightningFees ?? 0) + (ongoingSwap.onchainFees ?? 0))".addSpaces() + " sats"
             
-            Log.info("Received swap notification.")
-            print("For ID: \(swapID)")
-            
-            guard let ongoingSwap = self.coreVC?.bittrWallet.ongoingSwap else { return }
-            
-            // Set up the confirm view with loaded data
-            self.swapDirection = ongoingSwap.swapDirection
-            
-            // Ensure view is loaded before accessing UI elements
-            DispatchQueue.main.async {
-                // Update UI labels
-                self.confirmDirectionLabel?.text = ongoingSwap.dateID.contains("onchain to lightning") ?
-                    Language.getWord(withID: "onchaintolightning") :
-                    Language.getWord(withID: "lightningtoonchain")
-                self.confirmAmountLabel?.text = "\(ongoingSwap.satoshisAmount)".addSpaces() + " sats"
-                self.confirmFeesLabel?.text = "\((ongoingSwap.lightningFees ?? 0) + (ongoingSwap.onchainFees ?? 0))".addSpaces() + " sats"
+            // Set status based on notification data
+            if let status = notification.status {
+                self.confirmStatusLabel?.text = self.userFriendlyStatus(receivedStatus: status)
                 
-                // Set status based on notification data
-                if let status = userInfo["status"] as? String {
-                    self.confirmStatusLabel?.text = self.userFriendlyStatus(receivedStatus: status)
-                    
-                    // Stop spinner if swap is complete or failed
-                    if status == "transaction.claimed" || status == "invoice.settled" ||
-                       status == "swap.expired" || status == "transaction.failed" {
-                        self.confirmStatusSpinner?.stopAnimating()
-                    }
+                // Stop spinner if swap is complete or failed
+                if status == "transaction.claimed" || status == "invoice.settled" ||
+                   status == "swap.expired" || status == "transaction.failed" {
+                    self.confirmStatusSpinner?.stopAnimating()
                 }
-                
-                // Switch to confirm view
-                self.switchView("confirm")
-                
-                // Set up WebSocket if needed
-                self.webSocketManager = WebSocketManager()
-                self.webSocketManager!.delegate = self
-                self.webSocketManager!.swapID = ongoingSwap.boltzID!
-                self.webSocketManager!.connect()
             }
+            
+            // Switch to confirm view
+            self.switchView("confirm")
+            
+            // Set up WebSocket if needed
+            self.webSocketManager = WebSocketManager()
+            self.webSocketManager!.delegate = self
+            self.webSocketManager!.swapID = ongoingSwap.boltzID!
+            self.webSocketManager!.connect()
         }
     }
     

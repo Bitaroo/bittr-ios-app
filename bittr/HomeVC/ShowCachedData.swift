@@ -10,37 +10,7 @@ import Sentry
 
 extension HomeViewController {
 
-    
     func showCachedData() {
-        
-        // Set cached balance.
-        if let cachedBalance = CacheManager.getCachedData(key: "balance") as? String {
-                
-            if let htmlData = cachedBalance.data(using: .unicode) {
-                do {
-                    let attributedText = try NSAttributedString(data: htmlData, options: [NSAttributedString.DocumentReadingOptionKey.documentType : NSAttributedString.DocumentType.html], documentAttributes: nil)
-                    balanceLabel.attributedText = attributedText
-                    balanceLabel.alpha = 1
-                    bitcoinSign.alpha = 0.18
-                    if CacheManager.darkModeIsOn() {
-                        bitcoinSign.alpha = 0.35
-                    }
-                    
-                    self.balanceLabelInvisible.text = "B " + (balanceLabel.text?.replacingOccurrences(of: "\n", with: "") ?? "0.00 123 123") + " sats"
-                    
-                    satsLabel.font = self.balanceLabelInvisible.adjustedFont()
-                    
-                    satsLabel.alpha = 1
-                } catch {
-                    Log.info("Couldn't fetch text: \(error.localizedDescription)")
-                    DispatchQueue.main.async {
-                        SentrySDK.capture(error: error) { scope in
-                            scope.setExtra(value: "ShowCachedData row 38", key: "context")
-                        }
-                    }
-                }
-            }
-        }
         
         // Set cached Eur Value.
         if let cachedEurValue = CacheManager.getCachedData(key: "eurvalue") as? CGFloat {
@@ -52,25 +22,65 @@ extension HomeViewController {
             self.coreVC?.bittrWallet.valueInCHF = cachedChfValue
         }
         
-        // Set cached transactions.
-        if let cachedTransactions = CacheManager.getCachedData(key: "transactions") as? [Transaction] {
-            
-            self.setTransactions = cachedTransactions
-            self.newTransactions = cachedTransactions
-            self.lastCachedTransactions = cachedTransactions
-            
-            self.bittrTransactions.removeAllObjects()
-            for eachTransaction in self.lastCachedTransactions {
-                if eachTransaction.isBittr {
-                    self.bittrTransactions.setValue(["amount":"\(eachTransaction.purchaseAmount)", "currency":eachTransaction.currency], forKey: eachTransaction.id)
-                }
-            }
-        }
-        
         // Set conversion.
         if let actualCachedBalance = CacheManager.getCachedData(key: "satsbalance") as? String {
             
-            self.setConversion(btcValue: actualCachedBalance.toNumber().inBTC(), cachedData: true, updateTableAfterConversion: true)
+            // Show cached balance.
+            self.loadBalanceLabel(amount: actualCachedBalance)
+            
+            // Set conversion label.
+            self.setConversion()
+        }
+        
+        // Set cached transactions.
+        if let cachedTransactions = CacheManager.getCachedData(key: "transactions") as? [Transaction] {
+            
+            self.visibleTransactions = cachedTransactions
+            self.newTransactions = cachedTransactions
+            
+            self.bittrTransactions.removeAllObjects()
+            for eachTransaction in self.visibleTransactions {
+                if eachTransaction.isBittr {
+                    self.bittrTransactions.setValue(["amount":"\(eachTransaction.purchaseAmount)", "currency":eachTransaction.currency, "transferFee":eachTransaction.transferFee, "surcharge":eachTransaction.surcharge, "bittrFee":eachTransaction.bittrFee], forKey: eachTransaction.id)
+                }
+            }
+            
+            // Reload table.
+            self.reloadTransactionsTable()
+            
+            // Calculate profits.
+            self.calculateProfit()
+        }
+    }
+    
+    func downloadConversionAndBlockHeight() {
+        
+        Task {
+            // Download conversion rates.
+            self.coreVC?.startSync(.conversion)
+            self.didFetchConversion = await self.didFetchConversionRates()
+            if !self.didFetchConversion {
+                self.couldNotFetchConversion = true
+            } else {
+                self.coreVC?.completeSync(.conversion)
+            }
+            
+            // Download current block height.
+            if BitcoinManager.shared.coreVC == nil {
+                BitcoinManager.shared.coreVC = self.coreVC!
+            }
+            _ = await BitcoinManager.shared.didGetLatestBlockHeight()
+            
+            DispatchQueue.main.async {
+                // Update conversion label.
+                self.setConversion()
+                
+                // Update table.
+                self.reloadTransactionsTable()
+                
+                // Calculate profits.
+                self.calculateProfit()
+            }
         }
     }
 

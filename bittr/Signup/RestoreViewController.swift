@@ -7,7 +7,6 @@
 
 import UIKit
 import LDKNode
-import BitcoinDevKit
 import Sentry
 
 class RestoreViewController: UIViewController, UITextFieldDelegate {
@@ -100,8 +99,7 @@ class RestoreViewController: UIViewController, UITextFieldDelegate {
         self.mnemonic12.delegate = self
         
         // Configure MnemonicTextField properties
-        let textFields = [self.mnemonic1, self.mnemonic2, self.mnemonic3, self.mnemonic4, self.mnemonic5, self.mnemonic6, 
-                         self.mnemonic7, self.mnemonic8, self.mnemonic9, self.mnemonic10, self.mnemonic11, self.mnemonic12]
+        let textFields = [self.mnemonic1, self.mnemonic2, self.mnemonic3, self.mnemonic4, self.mnemonic5, self.mnemonic6, self.mnemonic7, self.mnemonic8, self.mnemonic9, self.mnemonic10, self.mnemonic11, self.mnemonic12]
         
         for (index, textField) in textFields.enumerated() {
             textField?.tag = index + 1
@@ -266,11 +264,13 @@ class RestoreViewController: UIViewController, UITextFieldDelegate {
                                 if currentMnemonic == enteredMnemonic {
                                     // Correct mnemonic has been entered.
                                     
-                                    // Start wallet.
-                                    self.coreVC!.startLightning()
-                                    
                                     // Proceed to next page.
                                     self.signupVC?.moveToPage(1)
+                                    
+                                    // Start wallet.
+                                    Task {
+                                        await self.coreVC!.startWallet()
+                                    }
                                 } else {
                                     // Entered mnemonic is incorrect.
                                     self.showAlert(presentingController: self.signupVC?.coreVC ?? self.signupVC ?? self, title: Language.getWord(withID: "forgotpin"), message: Language.getWord(withID: "forgotpin3"), buttons: [Language.getWord(withID: "okay")], actions: nil)
@@ -283,19 +283,13 @@ class RestoreViewController: UIViewController, UITextFieldDelegate {
                             Log.info("Wallet restore mode detected")
                             // We're restoring an existing wallet.
                             
-                            // Validate mnemonic using BitcoinDevKit before storing
-                            do {
-                                print("Validating mnemonic with BitcoinDevKit: \(enteredMnemonic)")
-                                _ = try BitcoinDevKit.Mnemonic.fromString(mnemonic: enteredMnemonic)
+                            // Validate mnemonic before storing.
+                            print("Validating mnemonic: \(enteredMnemonic)")
+                            if BitcoinManager.shared.isValidMnemonic(enteredMnemonic) {
                                 Log.info("Mnemonic validation successful")
                                 
                                 // Store restorable mnemonic in cache.
                                 CacheManager.storeMnemonic(enteredMnemonic)
-                                
-                                Log.info("About to start Lightning wallet...")
-                                // Start wallet.
-                                self.coreVC!.startLightning()
-                                Log.info("Lightning wallet started successfully")
                                 
                                 // Proceed to next page.
                                 self.signupVC?.moveToPage(1)
@@ -305,12 +299,16 @@ class RestoreViewController: UIViewController, UITextFieldDelegate {
                                 self.restoreButtonText.alpha = 1
                                 Log.info("Restore process completed successfully")
                                 
-                            } catch {
-                                Log.info("Mnemonic validation failed: \(error)")
+                                Log.info("About to start Lightning wallet...")
+                                // Start wallet.
+                                Task {
+                                    await self.coreVC!.startWallet()
+                                }
+                                Log.info("Lightning wallet started successfully")
+                                
+                            } else {
+                                Log.info("Mnemonic validation failed.")
                                 DispatchQueue.main.async {
-                                    SentrySDK.capture(error: error) { scope in
-                                        scope.setExtra(value: "RestoreViewController row 313", key: "context")
-                                    }
                                     self.restoreButtonSpinner.stopAnimating()
                                     self.restoreButtonText.alpha = 1
                                     self.showAlert(
@@ -335,7 +333,6 @@ class RestoreViewController: UIViewController, UITextFieldDelegate {
     }
     
     @IBAction func backButtonTapped(_ sender: UIButton) {
-        
         self.view.endEditing(true)
         
         if self.signupVC == nil {

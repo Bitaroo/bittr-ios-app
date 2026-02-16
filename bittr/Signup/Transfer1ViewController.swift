@@ -36,22 +36,30 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
     @IBOutlet weak var ibanLabel: UILabel!
     @IBOutlet weak var articleButton: UIButton!
     
+    // View items
+    @IBOutlet weak var centerCard: UIView!
     @IBOutlet weak var scrollView: UIScrollView!
     @IBOutlet weak var contentView: UIView!
     @IBOutlet weak var contentViewBottom: NSLayoutConstraint!
     
+    // Background buttons
     @IBOutlet weak var backgroundButton: UIButton!
     @IBOutlet weak var backgroundButton2: UIButton!
+    @IBOutlet weak var backgroundButton3: UIButton!
     
+    // Next button
     @IBOutlet weak var nextButtonLabel: UILabel!
+    @IBOutlet weak var nextButtonArrow: UIImageView!
     @IBOutlet weak var nextButtonActivityIndicator: UIActivityIndicatorView!
     
+    // Article
     @IBOutlet weak var spinner1: UIActivityIndicatorView!
     @IBOutlet weak var articleImage: UIImageView!
     @IBOutlet weak var articleTitle: UILabel!
     let pageArticle1Slug = "supported-countries"
     var pageArticle1 = Article()
     
+    // Variables
     var coreVC:CoreViewController?
     var signupVC:SignupViewController?
     var ibanVC:RegisterIbanViewController?
@@ -60,11 +68,14 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
         super.viewDidLoad()
 
         // Corner radii
-        self.ibanView.layer.cornerRadius = 13
-        self.emailView.layer.cornerRadius = 13
-        self.nextView.layer.cornerRadius = 13
-        self.cardView.layer.cornerRadius = 13
-        self.imageContainer.layer.cornerRadius = 13
+        self.ibanView.layer.cornerRadius = 8
+        self.emailView.layer.cornerRadius = 8
+        self.nextView.layer.cornerRadius = 8
+        self.cardView.layer.cornerRadius = 8
+        self.imageContainer.layer.cornerRadius = 8
+        self.centerCard.layer.cornerRadius = 13
+        self.centerCard.setShadow()
+        self.cardView.setShadow()
         
         // Button titles
         self.ibanButton.setTitle("", for: .normal)
@@ -72,6 +83,7 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
         self.nextButton.setTitle("", for: .normal)
         self.backgroundButton.setTitle("", for: .normal)
         self.backgroundButton2.setTitle("", for: .normal)
+        self.backgroundButton3.setTitle("", for: .normal)
         self.skipButton.setTitle("", for: .normal)
         self.articleButton.setTitle("", for: .normal)
         
@@ -79,6 +91,7 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
         self.ibanTextField.delegate = self
         self.emailTextField.delegate = self
         
+        // Set colors, language, article.
         self.changeColors()
         self.setWords()
         Task {
@@ -88,10 +101,15 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
         }
     }
     
+    override func viewDidAppear(_ animated: Bool) {
+        self.triggerIbanAutoFocus()
+    }
+    
     func triggerIbanAutoFocus() {
         // Auto-focus on IBAN field when triggered from previous page
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             self.ibanTextField.becomeFirstResponder()
+            self.ibanButton.alpha = 0
         }
     }
     
@@ -115,87 +133,64 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
         self.updateButtonColor()
         
         if self.nextView.backgroundColor == UIColor.black {
-            
+            // Fields have been filled.
             self.nextButtonLabel.alpha = 0
+            self.nextButtonArrow.alpha = 0
             self.nextButtonActivityIndicator.startAnimating()
-            
-            let currentIbanID = self.signupVC?.currentIbanID ?? self.ibanVC!.currentIbanID
-            
-            if currentIbanID != "" {
-                
-                // We're updating information to an existing IBAN entity.
-                for (index, eachIbanEntity) in self.coreVC!.bittrWallet.ibanEntities.enumerated() {
-                    if eachIbanEntity.id == currentIbanID {
-                        eachIbanEntity.yourEmail = self.emailTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines)
-                        eachIbanEntity.yourIbanNumber = self.ibanTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "")
-                        self.coreVC!.bittrWallet.ibanEntities[index] = eachIbanEntity
-                        CacheManager.addIban(iban: eachIbanEntity)
-                    }
+            self.gatherIbanDetails()
+        } else {
+            // Fields have not yet been filled.
+            self.showAlert(presentingController: self.signupVC?.coreVC ?? self.signupVC ?? self.ibanVC ?? self, title: Language.getWord(withID: "oops"), message: Language.getWord(withID: "transfer1vc"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+        }
+    }
+    
+    func gatherIbanDetails() {
+        
+        let currentIbanID = self.signupVC?.currentIbanID ?? self.ibanVC!.currentIbanID
+        let enteredEmail = self.emailTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines)
+        let enteredIban = self.ibanTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "")
+        
+        if currentIbanID != "" {
+            // We're updating information to an existing IBAN entity.
+            for (index, eachIbanEntity) in self.coreVC!.bittrWallet.ibanEntities.enumerated() {
+                if eachIbanEntity.id == currentIbanID {
+                    eachIbanEntity.yourEmail = enteredEmail
+                    eachIbanEntity.yourIbanNumber = enteredIban
+                    self.coreVC!.bittrWallet.ibanEntities[index] = eachIbanEntity
+                    CacheManager.addIban(iban: eachIbanEntity)
                 }
-                
-            } else {
-                
-                // We're adding a new IBAN entity.
-                let newIbanEntity = IbanEntity()
-                newIbanEntity.order = self.coreVC!.bittrWallet.ibanEntities.count
-                newIbanEntity.id = UUID().uuidString
-                newIbanEntity.yourEmail = self.emailTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines)
-                newIbanEntity.yourIbanNumber = self.ibanTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "")
-                self.coreVC!.bittrWallet.ibanEntities += [newIbanEntity]
-                CacheManager.addIban(iban: newIbanEntity)
-                self.signupVC?.currentIbanID = newIbanEntity.id
-                self.ibanVC?.currentIbanID = newIbanEntity.id
             }
+        } else {
+            // We're adding a new IBAN entity.
+            let newIbanEntity = IbanEntity()
+            newIbanEntity.order = self.coreVC!.bittrWallet.ibanEntities.count
+            newIbanEntity.id = UUID().uuidString
+            newIbanEntity.yourEmail = enteredEmail
+            newIbanEntity.yourIbanNumber = enteredIban
             
-            // Send email and IBAN to bittr API for verification. Bittr will send email and validate IBAN.
-            let parameters: [String: Any] = [
-                "email": self.emailTextField.text!,
-                "iban": self.ibanTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: ""),
-                "category": "ios"
-            ]
-            
-            let envUrl = "\(EnvironmentConfig.bittrAPIBaseURL)/verify/email"
-            
-            Task {
-                await CallsManager.makeApiCall(url: envUrl, parameters: parameters, getOrPost: .post) { result in
+            self.coreVC!.bittrWallet.ibanEntities += [newIbanEntity]
+            CacheManager.addIban(iban: newIbanEntity)
+            self.signupVC?.currentIbanID = newIbanEntity.id
+            self.ibanVC?.currentIbanID = newIbanEntity.id
+        }
+        
+        self.sendDetailsToBittr(enteredEmail: enteredEmail, enteredIban: enteredIban)
+    }
+    
+    func sendDetailsToBittr(enteredEmail:String, enteredIban:String) {
+        
+        Task {
+            await self.didSendDetailsToBittr(email: enteredEmail, iban: enteredIban) { didSendDetails in
+                DispatchQueue.main.async {
+                    self.nextButtonActivityIndicator.stopAnimating()
+                    self.nextButtonLabel.alpha = 1
+                    self.nextButtonArrow.alpha = 1
                     
-                    switch result {
-                    case .success(let json):
-                        DispatchQueue.main.async {
-                            // Check if the response contains an error message
-                            if let success = json["success"] as? Bool,
-                               success == false,
-                               let message = json["message"] as? String {
-                                
-                                // IBAN validation failed
-                                self.nextButtonActivityIndicator.stopAnimating()
-                                self.nextButtonLabel.alpha = 1
-                                self.showAlert(presentingController: self.signupVC?.coreVC ?? self.signupVC ?? self.ibanVC ?? self, title: Language.getWord(withID: "oops"), message: message, buttons: [Language.getWord(withID: "okay")], actions: nil)
-                            } else {
-                                // Success - move to next page
-                                self.signupVC?.moveToPage(11)
-                                self.ibanVC?.moveToPage(2)
-                                
-                                // Trigger auto-focus on OTP field after navigation
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                    self.ibanVC?.transfer15VC?.triggerOtpAutoFocus()
-                                }
-                                
-                                self.nextButtonActivityIndicator.stopAnimating()
-                                self.nextButtonLabel.alpha = 1
-                            }
-                        }
-                    case .failure(let error):
-                        DispatchQueue.main.async {
-                            self.nextButtonActivityIndicator.stopAnimating()
-                            self.nextButtonLabel.alpha = 1
-                            self.showAlert(presentingController: self.signupVC ?? self.ibanVC ?? self, title: Language.getWord(withID: "oops"), message: Language.getWord(withID: "bittrsignupfail4"), buttons: [Language.getWord(withID: "okay")], actions: nil)
-                            SentrySDK.capture(error: error) { scope in
-                                scope.setExtra(value: "Transfer1ViewController row 194", key: "context")
-                            }
-                        }
+                    if didSendDetails {
+                        // Success - move to next page
+                        self.signupVC?.moveToPage(11)
+                        self.ibanVC?.moveToPage(2)
                     }
-                    
                 }
             }
         }
@@ -227,14 +222,14 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
     
     @objc func keyboardWillDisappear() {
         
-        updateButtonColor()
+        self.updateButtonColor()
         
         self.ibanButton.alpha = 1
         self.emailButton.alpha = 1
         
-        NSLayoutConstraint.deactivate([contentViewBottom])
-        contentViewBottom = NSLayoutConstraint(item: contentView!, attribute: .bottom, relatedBy: .equal, toItem: scrollView, attribute: .bottom, multiplier: 1, constant: 0)
-        NSLayoutConstraint.activate([contentViewBottom])
+        NSLayoutConstraint.deactivate([self.contentViewBottom])
+        self.contentViewBottom = NSLayoutConstraint(item: self.contentView!, attribute: .bottom, relatedBy: .equal, toItem: self.scrollView, attribute: .bottom, multiplier: 1, constant: 0)
+        NSLayoutConstraint.activate([self.contentViewBottom])
         
         self.view.layoutIfNeeded()
     }
@@ -245,9 +240,9 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
             
             let keyboardHeight = keyboardSize.height
             
-            NSLayoutConstraint.deactivate([contentViewBottom])
-            contentViewBottom = NSLayoutConstraint(item: contentView!, attribute: .bottom, relatedBy: .equal, toItem: scrollView, attribute: .bottom, multiplier: 1, constant: -keyboardHeight)
-            NSLayoutConstraint.activate([contentViewBottom])
+            NSLayoutConstraint.deactivate([self.contentViewBottom])
+            self.contentViewBottom = NSLayoutConstraint(item: self.contentView!, attribute: .bottom, relatedBy: .equal, toItem: self.scrollView, attribute: .bottom, multiplier: 1, constant: -keyboardHeight)
+            NSLayoutConstraint.activate([self.contentViewBottom])
             
             self.view.layoutIfNeeded()
         }
@@ -255,7 +250,7 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
     
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         
-        updateButtonColor()
+        self.updateButtonColor()
         
         // If email field is active and verify button is enabled, trigger verification
         if textField == self.emailTextField && self.nextView.backgroundColor == UIColor.black {
@@ -274,7 +269,7 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
     
     func updateButtonColor() {
         
-        if self.ibanTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) != "" && self.isValidEmail(self.emailTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "") {
+        if self.ibanTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) != "" && (self.emailTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isValidEmail() {
             
             self.nextView.backgroundColor = UIColor.black
         } else {
@@ -283,11 +278,11 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
     }
     
     func textFieldDidEndEditing(_ textField: UITextField) {
-        updateButtonColor()
+        self.updateButtonColor()
     }
     
     func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
-        updateButtonColor()
+        self.updateButtonColor()
         return true
     }
     
@@ -302,6 +297,7 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
         self.topLabelOne.textColor = Colors.getColor("blackorwhite")
         self.topLabelTwo.textColor = Colors.getColor("blackorwhite")
         self.topLabelThree.textColor = Colors.getColor("blackorwhite")
+        self.centerCard.backgroundColor = Colors.getColor("yelloworblue1")
         
         if CacheManager.darkModeIsOn() {
             self.ibanLabel.textColor = Colors.getColor("blackorwhite")
@@ -319,17 +315,57 @@ class Transfer1ViewController: UIViewController, UITextFieldDelegate {
         self.emailTextField.placeholder = Language.getWord(withID: "enteremail")
         self.nextButtonLabel.text = Language.getWord(withID: "verify")
         self.ibanLabel.text = Language.getWord(withID: "noiban")
-        
     }
     
 }
 
 extension UIViewController {
     
-    func isValidEmail(_ email: String) -> Bool {
-        let emailRegEx = "[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,64}"
+    func didSendDetailsToBittr(email:String, iban:String, completion: @escaping (Bool) -> Void) async {
+        
+        // Send email and IBAN to bittr API for verification. Bittr will send email and validate IBAN.
+        let parameters: [String: Any] = [
+            "email": email,
+            "iban": iban,
+            "category": "ios"
+        ]
+        
+        // Make API call.
+        let envUrl = "\(EnvironmentConfig.bittrAPIBaseURL)/verify/email"
+        await CallsManager.makeApiCall(url: envUrl, parameters: parameters, getOrPost: .post) { result in
+            
+            let presentingController = (self as? Transfer1ViewController)?.signupVC?.coreVC ?? (self as? Transfer1ViewController)?.ibanVC ?? (self as? Transfer15ViewController)?.signupVC?.coreVC ?? (self as? Transfer15ViewController)?.ibanVC ?? self
+            
+            switch result {
+            case .success(let json):
+                    // Check if the response contains an error message
+                    if let success = json["success"] as? Bool,
+                       success == false,
+                       let message = json["message"] as? String {
+                        
+                        // IBAN validation failed
+                        self.showAlert(presentingController: presentingController, title: Language.getWord(withID: "oops"), message: message, buttons: [Language.getWord(withID: "okay")], actions: nil)
+                        completion(false)
+                    } else {
+                        completion(true)
+                    }
+            case .failure(let error):
+                self.showAlert(presentingController: presentingController, title: Language.getWord(withID: "oops"), message: Language.getWord(withID: "bittrsignupfail4"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+                SentrySDK.capture(error: error) { scope in
+                    scope.setExtra(value: "Transfer1ViewController row 194", key: "context")
+                }
+                completion(false)
+            }
+        }
+    }
+}
 
+extension String {
+    
+    func isValidEmail() -> Bool {
+        
+        let emailRegEx = "[A-Z0-9a-z._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,64}"
         let emailPred = NSPredicate(format:"SELF MATCHES %@", emailRegEx)
-        return emailPred.evaluate(with: email)
+        return emailPred.evaluate(with: self)
     }
 }

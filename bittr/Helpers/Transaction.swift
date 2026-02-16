@@ -6,28 +6,35 @@
 //
 
 import UIKit
-import BitcoinDevKit
 import LDKNode
 import Sentry
 
 class Transaction: NSObject {
 
+    // General
     var id = ""
     var fee = 0
     var received = 0
     var sent = 0
-    var height = 0
     var timestamp = 0
-    var isBittr = false
-    var purchaseAmount: CGFloat = 0
-    var currency = "EUR"
-    var transferFee: CGFloat = 0
+    var note = ""
+    
+    // Onchain
+    var height:Int?
+    
+    // Lightning
     var isLightning = false
     var lnDescription = ""
-    var confirmations = 0
-    var note = ""
     var channelId = ""
     var isFundingTransaction = false
+    
+    // Bittr purchases
+    var isBittr = false
+    var currency = "EUR"
+    var purchaseAmount: CGFloat = 0
+    var transferFee: CGFloat = 0
+    var surcharge: CGFloat = 0
+    var bittrFee: CGFloat = 0
     
     // Swaps
     var isSwap = false
@@ -50,66 +57,6 @@ enum SwapStatus {
     case failed
 }
 
-extension CanonicalTx {
-    
-    func createTransaction(coreVC:CoreViewController?, bittrTransactions:NSMutableDictionary?) -> Transaction {
-        
-        // Create transaction object.
-        let thisTransaction = Transaction()
-        
-        thisTransaction.id = self.transaction.computeTxid()
-        thisTransaction.isLightning = false
-        thisTransaction.received = Int(LightningNodeService.shared.getWallet()!.sentAndReceived(tx: self.transaction).received.toSat())
-        thisTransaction.sent = Int(LightningNodeService.shared.getWallet()!.sentAndReceived(tx: self.transaction).sent.toSat())
-        
-        // Fees
-        do {
-            thisTransaction.fee = Int(try LightningNodeService.shared.getWallet()!.calculateFee(tx: self.transaction).toSat())
-        } catch {
-            Log.info("810 Could not calculate fee.")
-            DispatchQueue.main.async {
-                SentrySDK.capture(error: error) { scope in
-                    scope.setExtra(value: "Transaction row 71", key: "context")
-                }
-            }
-        }
-        
-        // Height
-        switch self.chainPosition {
-        case .unconfirmed(timestamp: let timestamp):
-            thisTransaction.timestamp = Int(timestamp ?? UInt64(Date().timeIntervalSince1970))
-            thisTransaction.height = 0
-            thisTransaction.confirmations = 0
-        case .confirmed(confirmationBlockTime: let confirmationBlockTime, transitively: _):
-            thisTransaction.timestamp = Int(confirmationBlockTime.confirmationTime)
-            thisTransaction.height = Int(confirmationBlockTime.blockId.height)
-            if let actualCurrentHeight = coreVC?.bittrWallet.currentHeight {
-                thisTransaction.confirmations = (actualCurrentHeight - thisTransaction.height) + 1
-            }
-        }
-        
-        // Description and note
-        thisTransaction.note = CacheManager.getTransactionNote(txid: thisTransaction.id)
-        if CacheManager.getInvoiceDescription(preimage: thisTransaction.id) != "" {
-            thisTransaction.lnDescription = CacheManager.getInvoiceDescription(preimage: thisTransaction.id)
-        }
-        
-        // Check if transaction is Bittr.
-        if bittrTransactions != nil, (bittrTransactions!.allKeys as! [String]).contains(thisTransaction.id) {
-            thisTransaction.isBittr = true
-            thisTransaction.purchaseAmount = ((bittrTransactions![thisTransaction.id] as! [String:Any])["amount"] as! String).toNumber()
-            thisTransaction.currency = (bittrTransactions![thisTransaction.id] as! [String:Any])["currency"] as! String
-            if let transferFeeString = (bittrTransactions![thisTransaction.id] as! [String:Any])["transferFee"] as? String {
-                let transferFee = transferFeeString.toNumber().inSatoshis()
-                thisTransaction.transferFee = CGFloat(transferFee)
-            }
-        }
-        
-        // Return new transaction.
-        return thisTransaction
-    }
-}
-
 extension PaymentDetails {
     
     func createTransaction(coreVC:CoreViewController?, bittrTransactions:NSMutableDictionary?) -> Transaction {
@@ -117,30 +64,79 @@ extension PaymentDetails {
         // Create transaction object.
         let thisTransaction = Transaction()
         
-        thisTransaction.id = self.kind.preimageAsString ?? self.id
-        thisTransaction.note = CacheManager.getTransactionNote(txid: thisTransaction.id)
+        // ID.
+        thisTransaction.id = self.kind.transactionID ?? self.id
+        
+        // Kind, status, and timestamp.
+        switch self.kind {
+        case .onchain(txid: _, status: let status):
+            // Onchain transaction.
+            thisTransaction.isLightning = false
+            
+            // Set status and timestamp.
+            switch status {
+            case .confirmed(blockHash: _, height: let height, timestamp: let timestamp):
+                thisTransaction.timestamp = Int(timestamp)
+                thisTransaction.height = Int(height)
+            case .unconfirmed:
+                thisTransaction.timestamp = Int(self.latestUpdateTimestamp)
+                thisTransaction.height = nil
+            }
+        default:
+            // Lightning payment.
+            thisTransaction.isLightning = true
+            thisTransaction.timestamp = CacheManager.getInvoiceTimestamp(preimage: thisTransaction.id)
+            
+            // Set channel ID.
+            if let actualChannels = coreVC?.bittrWallet.lightningChannels, let activeChannel = actualChannels.getActiveChannel() {
+                thisTransaction.channelId = activeChannel.channelId
+            }
+        }
+        
+        // Amount
         if self.direction == .inbound {
             thisTransaction.received = Int(self.amountMsat ?? 0)/1000
         } else {
             thisTransaction.sent = Int(self.amountMsat ?? 0)/1000
-            thisTransaction.fee = CacheManager.getLightningFees(preimage: thisTransaction.id)
-        }
-        thisTransaction.isLightning = true
-        thisTransaction.timestamp = CacheManager.getInvoiceTimestamp(preimage: thisTransaction.id)
-        thisTransaction.lnDescription = CacheManager.getInvoiceDescription(preimage: thisTransaction.id)
-        if let actualChannels = coreVC?.bittrWallet.lightningChannels, actualChannels.first != nil {
-            thisTransaction.channelId = actualChannels.first!.channelId
+            if thisTransaction.isLightning {
+                thisTransaction.fee = CacheManager.getLightningFees(preimage: thisTransaction.id)
+            } else {
+                thisTransaction.fee = Int(self.feePaidMsat ?? 0)/1000
+            }
         }
         
+        // Note and Description.
+        thisTransaction.note = CacheManager.getTransactionNote(txid: thisTransaction.id)
+        thisTransaction.lnDescription = CacheManager.getInvoiceDescription(preimage: thisTransaction.id)
         
         // Check if transaction is Bittr.
         if bittrTransactions != nil, (bittrTransactions!.allKeys as! [String]).contains(thisTransaction.id) {
             thisTransaction.isBittr = true
-            thisTransaction.purchaseAmount = ((bittrTransactions![thisTransaction.id] as! [String:Any])["amount"] as! String).toNumber()
             thisTransaction.currency = (bittrTransactions![thisTransaction.id] as! [String:Any])["currency"] as! String
+            thisTransaction.purchaseAmount = ((bittrTransactions![thisTransaction.id] as! [String:Any])["amount"] as! String).toNumber()
+            
+            // Transfer fee.
             if let transferFeeString = (bittrTransactions![thisTransaction.id] as! [String:Any])["transferFee"] as? String {
                 let transferFee = transferFeeString.toNumber().inSatoshis()
                 thisTransaction.transferFee = CGFloat(transferFee)
+            } else if let transferFee = (bittrTransactions![thisTransaction.id] as! [String:Any])["transferFee"] as? CGFloat {
+                thisTransaction.transferFee = transferFee
+            }
+            
+            // Surcharge.
+            if let surchargeString = (bittrTransactions![thisTransaction.id] as! [String:Any])["surcharge"] as? String {
+                let surcharge = surchargeString.toNumber()
+                thisTransaction.surcharge = surcharge
+            } else if let surcharge = (bittrTransactions![thisTransaction.id] as! [String:Any])["surcharge"] as? CGFloat {
+                thisTransaction.surcharge = surcharge
+            }
+            
+            // Bittr fee.
+            if let bittrFeeString = (bittrTransactions![thisTransaction.id] as! [String:Any])["bittrFee"] as? String {
+                let bittrFee = bittrFeeString.toNumber()
+                thisTransaction.bittrFee = bittrFee
+            } else if let bittrFee = (bittrTransactions![thisTransaction.id] as! [String:Any])["bittrFee"] as? CGFloat {
+                thisTransaction.bittrFee = bittrFee
             }
         }
         
@@ -162,6 +158,7 @@ extension BittrTransaction {
         thisTransaction.isLightning = true
         thisTransaction.isFundingTransaction = isFundingTransaction
         
+        // Date and time.
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
@@ -169,14 +166,17 @@ extension BittrTransaction {
         let transactionTimestamp = Int(transactionDate.timeIntervalSince1970)
         thisTransaction.timestamp = transactionTimestamp
         
+        // Bittr details.
         thisTransaction.isBittr = true
-        thisTransaction.purchaseAmount = self.purchaseAmount.toNumber()
         thisTransaction.currency = self.currency
-        let transferFee = self.transferFee.toNumber().inSatoshis()
-        thisTransaction.transferFee = CGFloat(transferFee)
+        thisTransaction.purchaseAmount = self.purchaseAmount.toNumber()
+        thisTransaction.transferFee = CGFloat(self.transferFee.toNumber().inSatoshis())
+        thisTransaction.surcharge = self.surcharge.toNumber()
+        thisTransaction.bittrFee = self.bittrFee.toNumber()
+        
         thisTransaction.lnDescription = CacheManager.getInvoiceDescription(preimage: self.txId)
-        if let actualChannels = coreVC?.bittrWallet.lightningChannels, actualChannels.first != nil {
-            thisTransaction.channelId = actualChannels.first!.channelId
+        if let actualChannels = coreVC?.bittrWallet.lightningChannels, let activeChannel = actualChannels.getActiveChannel() {
+            thisTransaction.channelId = activeChannel.channelId
         }
         
         // Return new transaction.

@@ -1,17 +1,17 @@
 {
   "images" : [
     {
-      "filename" : "yellowcurvedark.png",
+      "filename" : "downarrow32yellow.png",
       "idiom" : "universal",
       "scale" : "1x"
     },
     {
-      "filename" : "yellowcurvedark@2x.png",
+      "filename" : "downarrow32yellow@2x.png",
       "idiom" : "universal",
       "scale" : "2x"
     },
     {
-      "filename" : "yellowcurvedark@3x.png",
+      "filename" : "downarrow32yellow@3x.png",
       "idiom" : "universal",
       "scale" : "3x"
     }

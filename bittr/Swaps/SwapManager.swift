@@ -9,7 +9,6 @@ import UIKit
 import LDKNode
 import Sentry
 import P256K
-import BitcoinDevKit
 import CryptoKit
 import LightningDevKit
 
@@ -59,7 +58,7 @@ class SwapManager: NSObject {
                 }
             } else {
                 // Create an invoice for the amount we want to move.
-                invoice = try await LightningNodeService.shared.receivePayment(
+                invoice = try await BitcoinManager.shared.receivePayment(
                     amountMsat: amountMsat,
                     description: "Swap onchain to lightning \(idString)",
                     expirySecs: 3600
@@ -68,10 +67,10 @@ class SwapManager: NSObject {
             
             // Store invoice in cache.
             DispatchQueue.main.async {
-                if let invoiceHash = swapVC.getInvoiceHash(invoiceString: invoice.description), let paymentDetails = LightningNodeService.shared.getPaymentDetails(paymentHash: invoiceHash) {
+                if let invoiceHash = swapVC.getInvoiceHash(invoiceString: invoice.description), let paymentDetails = BitcoinManager.shared.getPaymentDetails(paymentHash: invoiceHash) {
                     let newTimestamp = Int(Date().timeIntervalSince1970)
-                    CacheManager.storeInvoiceTimestamp(preimage: paymentDetails.kind.preimageAsString ?? paymentDetails.id, timestamp: newTimestamp)
-                    CacheManager.storeInvoiceDescription(preimage: paymentDetails.kind.preimageAsString ?? paymentDetails.id, desc: "Swap onchain to lightning \(idString)")
+                    CacheManager.storeInvoiceTimestamp(preimage: paymentDetails.kind.transactionID ?? paymentDetails.id, timestamp: newTimestamp)
+                    CacheManager.storeInvoiceDescription(preimage: paymentDetails.kind.transactionID ?? paymentDetails.id, desc: "Swap onchain to lightning \(idString)")
                     Log.info("Did cache invoice data.")
                 }
                 
@@ -83,7 +82,7 @@ class SwapManager: NSObject {
             let swapIndex = CacheManager.incrementSwapIndex()
             let dynamicPath = "m/503'/0'/0'/0/\(swapIndex)"
             
-            let (privateKey, publicKey) = try! LightningNodeService.shared.getPrivatePublicKeyForPath(path: dynamicPath)
+            let (privateKey, publicKey) = try! BitcoinManager.shared.getPrivatePublicKeyForPath(path: dynamicPath)
             
             // Get device token for webhook URL
             let deviceToken = CacheManager.getRegistrationToken() ?? ""
@@ -165,6 +164,11 @@ class SwapManager: NSObject {
                                 let refundLeafOutput = refundLeaf["output"] as? String,
                                 let claimPublicKey = receivedDictionary["claimPublicKey"] as? String {
                                 
+                                if swapVC.coreVC?.bittrWallet.ongoingSwap == nil {
+                                    // SwapVC has been closed while awaiting API response.
+                                    return
+                                }
+                                
                                 swapVC.coreVC!.bittrWallet.ongoingSwap!.privateKey = privateKey
                                 swapVC.coreVC!.bittrWallet.ongoingSwap!.boltzID = swapID
                                 swapVC.coreVC!.bittrWallet.ongoingSwap!.boltzOnchainAddress = onchainAddress
@@ -222,39 +226,47 @@ class SwapManager: NSObject {
         guard let ongoingSwap = await swapVC.coreVC!.bittrWallet.ongoingSwap else {return}
         
         // Check what the onchain fees will be for sending this onchain payment.
-        if let actualWallet = LightningNodeService.shared.getWallet() {
-            
-            Task {
-                do {
-                    // Get current fees for fast onchain transaction.
-                    let feeEstimates = try LightningNodeService.shared.getEsploraClient()!.getFeeEstimates()
-                    let high = feeEstimates[1]!
-                    let feeHigh = Float(Int(high*10))/10
-                    
-                    // Calculate transaction size.
-                    let size = try await swapVC.getSize(address: ongoingSwap.boltzOnchainAddress!, amountSats: ongoingSwap.boltzExpectedAmount!, wallet: actualWallet)
-                    
-                    // Calculate fees.
-                    let feesForOnchainPayment:Int = Int(CGFloat(feeHigh*Float(size)))
-                    let feesForLightningPayment:Int = ongoingSwap.boltzExpectedAmount! - ongoingSwap.satoshisAmount
-                    print("Fees lightning: \(feesForLightningPayment). Fees onchain: \(feesForOnchainPayment).")
-                    
-                    // Confirm fees with user.
+        Task {
+            if swapVC.highestFeePerVbyte == nil {
+                let feeEstimates = await BitcoinManager.shared.getFeeEstimates()
+                if feeEstimates == nil {
+                    Log.info("Could not fetch fee estimates.")
                     DispatchQueue.main.async {
-                        swapVC.coreVC!.bittrWallet.ongoingSwap!.feeHigh = feeHigh
-                        swapVC.coreVC!.bittrWallet.ongoingSwap!.onchainFees = feesForOnchainPayment
-                        swapVC.coreVC!.bittrWallet.ongoingSwap!.lightningFees = feesForLightningPayment
-                        swapVC.confirmExpectedFees()
+                        swapVC.showAlert(presentingController: swapVC, title: Language.getWord(withID: "oops"), message: "\(Language.getWord(withID: "cannotproceed")). Error: Could not get fee estimates.", buttons: [Language.getWord(withID: "okay")], actions: nil)
                     }
-                } catch {
-                    Log.info("Error: \(error.localizedDescription)")
-                    DispatchQueue.main.async {
-                        swapVC.showAlert(presentingController: swapVC, title: Language.getWord(withID: "oops"), message: "\(Language.getWord(withID: "cannotproceed")). Error: \(error.localizedDescription).", buttons: [Language.getWord(withID: "okay")], actions: nil)
-                        SentrySDK.capture(error: error) { scope in
-                            scope.setExtra(value: "SwapManager row 249", key: "context")
-                        }
+                    return
+                }
+                
+                // Select highest fee.
+                swapVC.highestFeePerVbyte = Float(feeEstimates!["fastestFee"] as! Double)
+            }
+            
+            var size:UInt64
+            do {
+                // Calculate transaction size.
+                size = try BitcoinManager.shared.getSize(address: ongoingSwap.boltzOnchainAddress!, amountSats: ongoingSwap.boltzExpectedAmount!)
+            } catch {
+                Log.info("Error: \(error.localizedDescription)")
+                DispatchQueue.main.async {
+                    swapVC.showAlert(presentingController: swapVC, title: Language.getWord(withID: "oops"), message: "\(Language.getWord(withID: "cannotproceed")). Error: \(error.localizedDescription).", buttons: [Language.getWord(withID: "okay")], actions: nil)
+                    SentrySDK.capture(error: error) { scope in
+                        scope.setExtra(value: "SwapManager row 249", key: "context")
                     }
                 }
+                return
+            }
+                
+            // Calculate fees.
+            let feesForOnchainPayment:Int = Int(CGFloat(swapVC.highestFeePerVbyte!*Float(size)))
+            let feesForLightningPayment:Int = ongoingSwap.boltzExpectedAmount! - ongoingSwap.satoshisAmount
+            print("Fees lightning: \(feesForLightningPayment). Fees onchain: \(feesForOnchainPayment).")
+            
+            // Confirm fees with user.
+            DispatchQueue.main.async {
+                swapVC.coreVC!.bittrWallet.ongoingSwap!.feeHigh = swapVC.highestFeePerVbyte!
+                swapVC.coreVC!.bittrWallet.ongoingSwap!.onchainFees = feesForOnchainPayment
+                swapVC.coreVC!.bittrWallet.ongoingSwap!.lightningFees = feesForLightningPayment
+                swapVC.confirmExpectedFees()
             }
         }
     }
@@ -264,56 +276,51 @@ class SwapManager: NSObject {
         guard let ongoingSwap = swapVC.coreVC?.bittrWallet.ongoingSwap else { return }
             
         // Send onchain transaction.
-        if let actualWallet = LightningNodeService.shared.getWallet() {
-            
-            Task {
-                do {
-                    let tx = try await swapVC.getTx(address: ongoingSwap.boltzOnchainAddress!, amountSats: ongoingSwap.boltzExpectedAmount!, wallet: actualWallet, selectedVbyte: ongoingSwap.feeHigh!)
-                    
-                    if let client = LightningNodeService.shared.getClient() {
-                        
-                        let txid = try client.transactionBroadcast(tx: tx)
-                        
-                        print("Transaction ID: \(txid)")
-                    
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                            Log.info("Successful transaction.")
-                            
-                            // Update swap object.
-                            ongoingSwap.sentOnchainTransactionID = txid
-                            ongoingSwap.lockupTx = tx.serialize().map { String(format: "%02hhx", $0) }.joined()
-                            swapVC.coreVC!.bittrWallet.ongoingSwap!.sentOnchainTransactionID = txid
-                            swapVC.coreVC!.bittrWallet.ongoingSwap!.lockupTx = tx.serialize().map { String(format: "%02hhx", $0) }.joined()
-                            self.updateSwapFileWithLockupTx(swapID: swapVC.coreVC!.bittrWallet.ongoingSwap!.boltzID!, lockupTx: swapVC.coreVC!.bittrWallet.ongoingSwap!.lockupTx!)
-                            
-                            // Create transaction object.
-                            CacheManager.storeInvoiceDescription(preimage: txid, desc: ongoingSwap.dateID)
-                            CacheManager.storeSwapID(dateID: ongoingSwap.dateID, swapID: ongoingSwap.boltzID!)
-                            
-                            // Update Home table.
-                            LightningNodeService.shared.lightSync() { _ in }
-                            
-                            // Call didCompleteOnchainTransaction to set up WebSocket monitoring
-                            swapVC.didCompleteOnchainTransaction()
-                        }
-                    }
-                } catch {
-                    // Log the exact error for debugging
-                    Log.info("Transaction error: \(error.localizedDescription)")
-                    
-                    DispatchQueue.main.async {
-                        swapVC.showAlert(
-                            presentingController: swapVC,
-                            title: Language.getWord(withID: "paymentfailed"),
-                            message: Language.getWord(withID: "paymentfailed3"),
-                            buttons: [Language.getWord(withID: "okay")],
-                            actions: nil
-                        )
-                        SentrySDK.capture(error: error) { scope in
-                            scope.setExtra(value: "SwapManager row 308", key: "context")
-                        }
+        Task {
+            let txIdAndRawData:[String]
+            do {
+                txIdAndRawData = try BitcoinManager.shared.sendOnchainTransaction(address: ongoingSwap.boltzOnchainAddress!, amountSats: ongoingSwap.boltzExpectedAmount!, selectedVbyte: ongoingSwap.feeHigh!)
+            } catch {
+                // Log the exact error for debugging
+                Log.info("Transaction error: \(error.localizedDescription)")
+                
+                DispatchQueue.main.async {
+                    swapVC.showAlert(
+                        presentingController: swapVC,
+                        title: Language.getWord(withID: "paymentfailed"),
+                        message: Language.getWord(withID: "paymentfailed3"),
+                        buttons: [Language.getWord(withID: "okay")],
+                        actions: nil
+                    )
+                    SentrySDK.capture(error: error) { scope in
+                        scope.setExtra(value: "SwapManager row 308", key: "context")
                     }
                 }
+                return
+            }
+            let txId = txIdAndRawData[0]
+            let rawData = txIdAndRawData[1]
+            print("Transaction ID: \(txId)")
+        
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                Log.info("Successful transaction.")
+                
+                // Update swap object.
+                ongoingSwap.sentOnchainTransactionID = txId
+                ongoingSwap.lockupTx = rawData
+                swapVC.coreVC!.bittrWallet.ongoingSwap!.sentOnchainTransactionID = txId
+                swapVC.coreVC!.bittrWallet.ongoingSwap!.lockupTx = ongoingSwap.lockupTx
+                self.updateSwapFileWithLockupTx(swapID: swapVC.coreVC!.bittrWallet.ongoingSwap!.boltzID!, lockupTx: swapVC.coreVC!.bittrWallet.ongoingSwap!.lockupTx!)
+                
+                // Create transaction object.
+                CacheManager.storeInvoiceDescription(preimage: txId, desc: ongoingSwap.dateID)
+                CacheManager.storeSwapID(dateID: ongoingSwap.dateID, swapID: ongoingSwap.boltzID!)
+                
+                // Update Home table.
+                BitcoinManager.shared.lightSync() { _ in }
+                
+                // Call didCompleteOnchainTransaction to set up WebSocket monitoring
+                swapVC.didCompleteOnchainTransaction()
             }
         }
     }
@@ -362,9 +369,7 @@ class SwapManager: NSObject {
         let swapIndex = CacheManager.incrementSwapIndex()
         let dynamicPath = "m/503'/0'/0'/0/\(swapIndex)"
         
-        let (privateKey, publicKey) = try! LightningNodeService.shared.getPrivatePublicKeyForPath(path: dynamicPath)
-
-        let wallet = LightningNodeService.shared.getWallet()
+        let (privateKey, publicKey) = try! BitcoinManager.shared.getPrivatePublicKeyForPath(path: dynamicPath)
         
         // Use provided payout address if available, otherwise get a new unused address
         let destinationAddress: String?
@@ -373,7 +378,7 @@ class SwapManager: NSObject {
             destinationAddress = payoutAddress
         } else {
             Log.info("DEBUG - Getting new unused address for payout")
-            destinationAddress = wallet?.nextUnusedAddress(keychain: .external).address.description
+            destinationAddress = BitcoinManager.shared.getNewOnchainAddress()
         }
         
         print("randomPreimage: \(randomPreimage.hexEncodedString())")
@@ -607,7 +612,7 @@ class SwapManager: NSObject {
         
         // Light sync wallet to add transaction to table.
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-            LightningNodeService.shared.lightSync() { _ in }
+            BitcoinManager.shared.lightSync() { _ in }
         }
     }
     
@@ -680,10 +685,10 @@ class SwapManager: NSObject {
         Task {
             do {
                 Log.info("Will pay Boltz invoice.")
-                let paymentHash = try await LightningNodeService.shared.sendPayment(invoice: Bolt11Invoice.fromStr(invoiceStr: ongoingSwap.boltzInvoice!))
+                let paymentHash = try await BitcoinManager.shared.sendPayment(invoice: Bolt11Invoice.fromStr(invoiceStr: ongoingSwap.boltzInvoice!))
                 
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                    let thisPayment = LightningNodeService.shared.getPaymentDetails(paymentHash: paymentHash)
+                    let thisPayment = BitcoinManager.shared.getPaymentDetails(paymentHash: paymentHash)
                     
                     if (thisPayment != nil && thisPayment!.status == .failed) || (thisPayment == nil) {
                         // Payment came back failed.

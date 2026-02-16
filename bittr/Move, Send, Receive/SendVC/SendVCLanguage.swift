@@ -11,7 +11,6 @@ extension SendViewController {
     
     func setWords() {
         
-        self.sendBitcoinLabel.text = Language.getWord(withID: "sendbitcoin")
         self.toLabel.text = Language.getWord(withID: "addressandamount")
         self.toTextField.placeholder = Language.getWord(withID: "enteraddress")
         self.labelRegular.text = Language.getWord(withID: "regular")
@@ -54,6 +53,7 @@ extension SendViewController {
         )
         self.toTextField.textColor = Colors.getColor("blackorwhite")
         
+        self.bdkSpinner.color = Colors.getColor("blackorwhite")
         self.availableAmount.textColor = Colors.getColor("blackorwhite")
         self.questionCircle.tintColor = Colors.getColor("blackorwhite")
         self.btcView.backgroundColor = Colors.getColor("whiteorblue3")
@@ -91,7 +91,6 @@ extension SendViewController {
     func setBasicStyling() {
         
         // Button titles
-        self.downButton.setTitle("", for: .normal)
         self.amountButton.setTitle("", for: .normal)
         self.availableButton.setTitle("", for: .normal)
         self.pasteButton.setTitle("", for: .normal)
@@ -131,13 +130,13 @@ extension SendViewController {
         self.btcView.layer.cornerRadius = 8
         
         // Shadows
-        self.setShadows(forView: self.yellowCard)
-        self.setShadows(forView: self.fastView)
-        self.setShadows(forView: self.mediumView)
-        self.setShadows(forView: self.slowView)
-        self.setShadows(forView: self.backgroundQR)
-        self.setShadows(forView: self.backgroundPaste)
-        self.setShadows(forView: self.btcView)
-        self.setShadows(forView: self.switchSelectionView)
+        self.yellowCard.setShadow()
+        self.fastView.setShadow()
+        self.mediumView.setShadow()
+        self.slowView.setShadow()
+        self.backgroundQR.setShadow()
+        self.backgroundPaste.setShadow()
+        self.btcView.setShadow()
+        self.switchSelectionView.setShadow()
     }
 }
