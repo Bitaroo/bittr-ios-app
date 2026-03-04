@@ -50,21 +50,24 @@ class DeviceTableViewCell: UITableViewCell {
         case "language":
             self.deviceVC?.changeLanguage()
         case "devicetoken":
-            self.deviceVC?.getToken()
+            self.deviceVC?.askForPushNotifications()
         case "publickey":
             self.deviceVC?.getPublicKey()
         case "bittrpeer":
+            self.deviceVC?.tappedCell = self
             self.deviceVC?.checkPeerConnection()
-            self.deviceVC?.tappedCell = self
         case "purchases":
-            self.deviceVC?.checkPurchases()
             self.deviceVC?.tappedCell = self
+            self.deviceVC?.checkPurchases()
         case "notification":
             self.deviceVC?.checkNotification()
         case "lightningchannels":
             self.deviceVC?.checkChannels()
         case "cache":
             self.deviceVC?.imagesButtonTapped()
+        case "pendingpayouts":
+            self.deviceVC?.tappedCell = self
+            self.deviceVC?.checkPendingPayout()
         default: return
         }
     }

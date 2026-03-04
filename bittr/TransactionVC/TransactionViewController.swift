@@ -6,8 +6,15 @@
 //
 
 import UIKit
+import SPConfetti
 
 class TransactionViewController: UIViewController {
+    
+    // General
+    @IBOutlet weak var mainScrollView: UIScrollView!
+    @IBOutlet weak var mainContentView: UIView!
+    @IBOutlet weak var mainContentViewHeight: NSLayoutConstraint!
+    @IBOutlet weak var mainCenterView: UIView!
     
     // Yellow card
     @IBOutlet weak var yellowCard: UIView!
@@ -21,6 +28,8 @@ class TransactionViewController: UIViewController {
     @IBOutlet weak var labelAmount: UILabel!
     
     // Type stack
+    @IBOutlet weak var typeStack: UIView!
+    @IBOutlet weak var typeStackHeight: NSLayoutConstraint!
     @IBOutlet weak var cardType: UIView!
     @IBOutlet weak var titleType: UILabel!
     @IBOutlet weak var labelType: UILabel!
@@ -60,6 +69,8 @@ class TransactionViewController: UIViewController {
     @IBOutlet weak var buttonDescription: UIButton!
     
     // IDs stack
+    @IBOutlet weak var idStack: UIView!
+    @IBOutlet weak var idStackHeight: NSLayoutConstraint!
     @IBOutlet weak var cardTopId: UIView!
     @IBOutlet weak var titleTopId: UILabel!
     @IBOutlet weak var labelTopId: UILabel!
@@ -83,21 +94,17 @@ class TransactionViewController: UIViewController {
     @IBOutlet weak var cardValue: UIView!
     @IBOutlet weak var titleCurrentValue: UILabel!
     @IBOutlet weak var labelCurrentValue: UILabel!
-    @IBOutlet weak var profitStack: UIView!
-    @IBOutlet weak var profitStackHeight: NSLayoutConstraint!
-    @IBOutlet weak var titlePurchaseValue: UILabel!
-    @IBOutlet weak var labelPurchaseValue: UILabel!
-    @IBOutlet weak var titleProfit: UILabel!
-    @IBOutlet weak var labelProfit: UILabel!
+    @IBOutlet weak var valueStack: UIView!
+    @IBOutlet weak var valueStackHeight: NSLayoutConstraint!
     
     // Bittr fees stack
+    @IBOutlet weak var titleGrossAmount: UILabel!
+    @IBOutlet weak var labelGrossAmount: UILabel!
     @IBOutlet weak var bittrFeesStack: UIView!
     @IBOutlet weak var bittrFeesStackHeight: NSLayoutConstraint!
     @IBOutlet weak var cardBittrFees: UIView!
-    @IBOutlet weak var transferFeesStack: UIView!
     @IBOutlet weak var titleTransferFee: UILabel!
     @IBOutlet weak var labelTransferFee: UILabel!
-    @IBOutlet weak var bittrFeeStack: UIView!
     @IBOutlet weak var titleBittrFee: UILabel!
     @IBOutlet weak var labelBittrFee: UILabel!
     @IBOutlet weak var surchargeStack: UIView!
@@ -107,6 +114,15 @@ class TransactionViewController: UIViewController {
     @IBOutlet weak var buttonTransferFee: UIButton!
     @IBOutlet weak var buttonBittrFee: UIButton!
     @IBOutlet weak var buttonSurcharge: UIButton!
+    @IBOutlet weak var titleNetAmount: UILabel!
+    @IBOutlet weak var labelNetAmount: UILabel!
+    @IBOutlet weak var titleExchangeRate: UILabel!
+    @IBOutlet weak var labelExchangeRate: UILabel!
+    @IBOutlet weak var titleBittrCurrentValue: UILabel!
+    @IBOutlet weak var labelBittrCurrentValue: UILabel!
+    @IBOutlet weak var titleProfit: UILabel!
+    @IBOutlet weak var labelProfit: UILabel!
+    @IBOutlet weak var sumLine: UIView!
     
     // Note stack
     @IBOutlet weak var noteStack: UIView!
@@ -123,9 +139,20 @@ class TransactionViewController: UIViewController {
     @IBOutlet weak var titleAddANote: UILabel!
     @IBOutlet weak var buttonAddANote: UIButton!
     
+    // Confetti items
+    @IBOutlet weak var bittrPayoutStack: UIView!
+    @IBOutlet weak var bittrPayoutStackHeight: NSLayoutConstraint!
+    @IBOutlet weak var bittrPayoutSubtitle: UILabel!
+    @IBOutlet weak var alertStack: UIView!
+    @IBOutlet weak var alertStackHeight: NSLayoutConstraint!
+    @IBOutlet weak var alertCard: UIView!
+    @IBOutlet weak var alertTitle: UILabel!
+    @IBOutlet weak var alertLabel: UILabel!
+    
     // Variables
     var tappedTransaction = Transaction()
     var coreVC:CoreViewController?
+    var showConfetti = false
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -145,9 +172,11 @@ class TransactionViewController: UIViewController {
         
         // Yellow card styling
         self.yellowCard.setShadow()
+        self.alertCard.setShadow()
         
         // Corner radii
         self.yellowCard.layer.cornerRadius = 13
+        self.alertCard.layer.cornerRadius = 13
         self.cardAmount.layer.cornerRadius = 8
         self.cardType.layer.cornerRadius = 8
         self.cardSwapId.layer.cornerRadius = 8
@@ -158,12 +187,44 @@ class TransactionViewController: UIViewController {
         self.cardValue.layer.cornerRadius = 8
         self.cardBittrFees.layer.cornerRadius = 8
         self.cardNote.layer.cornerRadius = 8
+        self.sumLine.layer.cornerRadius = 1
         
         // Language
         self.setWords()
         self.changeColors()
         self.addHeader(iconLight: "iconpiggywhite", iconDark: "iconpiggyyellow", title: Language.getWord(withID: "transaction"))
         self.setTransactionData()
+        
+        // Confetti
+        if self.showConfetti {
+            // Show piggy bank header.
+            NSLayoutConstraint.deactivate([self.bittrPayoutStackHeight, self.alertStackHeight])
+            self.bittrPayoutStackHeight = NSLayoutConstraint(item: self.bittrPayoutStack, attribute: .height, relatedBy: .greaterThanOrEqual, toItem: nil, attribute: .notAnAttribute, multiplier: 1, constant: 0)
+            self.alertStackHeight = NSLayoutConstraint(item: self.alertStack, attribute: .height, relatedBy: .greaterThanOrEqual, toItem: nil, attribute: .notAnAttribute, multiplier: 1, constant: 0)
+            NSLayoutConstraint.activate([self.bittrPayoutStackHeight, self.alertStackHeight])
+            self.bittrPayoutStack.alpha = 1
+            self.alertStack.alpha = 1
+        }
+    }
+    
+    func checkContentViewHeight() {
+        let centerViewHeight = self.mainCenterView.bounds.height
+        if centerViewHeight > self.mainContentView.bounds.height {
+            UIView.animate(withDuration: 0.2, delay: 0, options: .curveEaseInOut) {
+                NSLayoutConstraint.deactivate([self.mainContentViewHeight])
+                self.mainContentViewHeight = NSLayoutConstraint(item: self.mainContentView, attribute: .height, relatedBy: .equal, toItem: nil, attribute: .notAnAttribute, multiplier: 1, constant: centerViewHeight)
+                NSLayoutConstraint.activate([self.mainContentViewHeight])
+                self.view.layoutIfNeeded()
+            }
+        }
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
+        self.checkContentViewHeight()
+        if self.showConfetti {
+            SPConfettiConfiguration.particlesConfig.colors = [.red]
+            SPConfetti.startAnimating(.fullWidthToDown, particles: [.heart], duration: 2)
+        }
     }
     
     func setTransactionData() {
@@ -203,7 +264,10 @@ class TransactionViewController: UIViewController {
         }
         
         // Type
-        if self.tappedTransaction.isSwap {
+        if self.showConfetti {
+            self.typeStack.alpha = 0
+            self.typeStackHeight.constant = 0
+        } else if self.tappedTransaction.isSwap {
             switch self.tappedTransaction.swapDirection {
             case .onchainToLightning:
                 self.labelType.text = Language.getWord(withID: "onchaintolightning")
@@ -280,7 +344,12 @@ class TransactionViewController: UIViewController {
         }
         
         // Description
-        if self.tappedTransaction.lnDescription.trimmingCharacters(in: .whitespacesAndNewlines) != "", !self.tappedTransaction.isSwap {
+        if self.tappedTransaction.lnDescription.trimmingCharacters(in: .whitespacesAndNewlines) != "", !self.tappedTransaction.isSwap, !self.showConfetti {
+            
+            if self.tappedTransaction.isBittr {
+                self.labelDescription.numberOfLines = 1
+                self.labelDescription.lineBreakMode = .byTruncatingMiddle
+            }
             
             self.labelDescription.text = self.tappedTransaction.lnDescription
             NSLayoutConstraint.deactivate([self.descriptionStackHeight])
@@ -291,7 +360,12 @@ class TransactionViewController: UIViewController {
         }
         
         // IDs
-        if self.tappedTransaction.isSwap {
+        if self.showConfetti {
+            self.idStack.alpha = 0
+            NSLayoutConstraint.deactivate([self.idStackHeight])
+            self.idStackHeight = NSLayoutConstraint(item: self.idStack, attribute: .height, relatedBy: .equal, toItem: nil, attribute: .notAnAttribute, multiplier: 1, constant: 0)
+            NSLayoutConstraint.activate([self.idStackHeight])
+        } else if self.tappedTransaction.isSwap {
             self.bottomIdStack.alpha = 1
             self.bottomIdStackHeight.constant = 29
             if self.tappedTransaction.swapDirection == .onchainToLightning {
@@ -356,39 +430,18 @@ class TransactionViewController: UIViewController {
         
         // Value
         let bitcoinValue = self.getCorrectBitcoinValue(coreVC: self.coreVC!)
-        if self.tappedTransaction.isSwap {
-            // Swap.
-            let transactionValue = (self.tappedTransaction.sent - self.tappedTransaction.received).inBTC()
-            let balanceValue = String(transactionValue*bitcoinValue.currentValue).replacingOccurrences(of: "-", with: "").addSpaces()
-            self.labelCurrentValue.text = balanceValue + " " + bitcoinValue.chosenCurrency
-        } else {
-            // Onchain or Lightning transaction.
-            let transactionValue = (self.tappedTransaction.received-self.tappedTransaction.sent-self.tappedTransaction.fee).inBTC()
-            let balanceValue = String(transactionValue*bitcoinValue.currentValue).replacingOccurrences(of: "-", with: "").addSpaces()
-            self.labelCurrentValue.text = balanceValue + " " + bitcoinValue.chosenCurrency
-            
-            if self.tappedTransaction.isBittr {
-                self.profitStack.alpha = 1
-                self.profitStackHeight.constant = 56
-                
-                if self.tappedTransaction.purchaseAmount == 0 {
-                    // This is a lightning payment that was just received and has not yet been checked with the Bittr API.
-                    self.labelPurchaseValue.text = self.labelCurrentValue.text
-                    self.labelProfit.text = "0" + Locale.current.decimalSeparator! + "00 " + "\(bitcoinValue.chosenCurrency)"
-                } else {
-                    self.labelPurchaseValue.text = "\(self.tappedTransaction.purchaseAmount)\(Locale.current.decimalSeparator!)00".addSpaces() + " \(bitcoinValue.chosenCurrency)"
-                    let profitValue = String((transactionValue*bitcoinValue.currentValue)-CGFloat(self.tappedTransaction.purchaseAmount)).addSpaces()
-                    self.labelProfit.text = "\(profitValue) \(bitcoinValue.chosenCurrency)"
-                }
-                
-                if (self.labelProfit.text ?? "").contains("-") {
-                    // Loss
-                    self.labelProfit.textColor = Colors.getColor("losstext")
-                } else {
-                    // Profit
-                    self.labelProfit.textColor = Colors.getColor("profittext")
-                }
+        let transactionValue:CGFloat = {
+            if self.tappedTransaction.isSwap {
+                return (self.tappedTransaction.sent - self.tappedTransaction.received).inBTC()
+            } else {
+                return (self.tappedTransaction.received-self.tappedTransaction.sent-self.tappedTransaction.fee).inBTC()
             }
+        }()
+        let balanceValue = "\((transactionValue*bitcoinValue.currentValue).twoDecimals())".replacingOccurrences(of: "-", with: "").addSpaces()
+        self.labelCurrentValue.text = balanceValue + " " + bitcoinValue.chosenCurrency
+        if self.tappedTransaction.isBittr {
+            self.valueStack.alpha = 0
+            self.valueStackHeight.constant = 0
         }
         
         // Bittr fees
@@ -399,9 +452,6 @@ class TransactionViewController: UIViewController {
             NSLayoutConstraint.activate([self.bittrFeesStackHeight])
             self.bittrFeesStack.alpha = 1
             
-            // Transfer fee.
-            self.labelTransferFee.text = "\(Int(self.tappedTransaction.transferFee.rounded()))".addSpaces() + " sats"
-            
             // Currency.
             let currencySymbol:String = {
                 if self.tappedTransaction.currency == "EUR" {
@@ -411,7 +461,8 @@ class TransactionViewController: UIViewController {
                 }
             }()
             
-            self.labelBittrFee.text = "\(self.tappedTransaction.bittrFee.toString()) \(currencySymbol)"
+            // Gross amount
+            self.labelGrossAmount.text = "\(self.tappedTransaction.fiatGrossAmount)\(Locale.current.decimalSeparator!)00".addSpaces() + " \(currencySymbol)"
             
             // Surcharge
             if self.tappedTransaction.surcharge == 0 {
@@ -419,6 +470,47 @@ class TransactionViewController: UIViewController {
                 self.surchargeStack.alpha = 0
             } else {
                 self.labelSurcharge.text = "\(self.tappedTransaction.surcharge.toString()) \(currencySymbol)"
+            }
+            
+            // Bittr fee
+            self.labelBittrFee.text = "\(self.tappedTransaction.bittrFee.toString()) \(currencySymbol)"
+            
+            // Transfer fee
+            self.labelTransferFee.text = "\(Int(self.tappedTransaction.transferFee.rounded()))".addSpaces() + " sats"
+            
+            // Current value
+            self.labelBittrCurrentValue.text = balanceValue + " " + bitcoinValue.chosenCurrency
+            
+            // Exchange rate
+            self.labelExchangeRate.text = "\(self.tappedTransaction.historicalExchangeRate.toString().addSpaces()) \(currencySymbol)/btc"
+            
+            // Purchase value and profit
+            if self.tappedTransaction.fiatNetAmount == 0 {
+                // This transaction has not yet been checked with the Bittr API.
+                self.labelNetAmount.text = self.labelCurrentValue.text
+                self.labelProfit.text = "0" + Locale.current.decimalSeparator! + "00 " + "\(currencySymbol)"
+            } else {
+                self.labelNetAmount.text = "\(self.tappedTransaction.fiatNetAmount - 0.01)\(Locale.current.decimalSeparator!)00".addSpaces() + " \(currencySymbol)"
+                
+                var correctConversion = bitcoinValue.currentValue
+                if bitcoinValue.chosenCurrency != currencySymbol {
+                    if currencySymbol == "€" {
+                        correctConversion = self.coreVC!.bittrWallet.valueInEUR ?? 0
+                    } else {
+                        correctConversion = self.coreVC!.bittrWallet.valueInCHF ?? 0
+                    }
+                    self.labelBittrCurrentValue.text = "\((transactionValue*correctConversion).twoDecimals())".replacingOccurrences(of: "-", with: "").addSpaces() + " \(currencySymbol)"
+                }
+                let profitValue = "\((transactionValue*correctConversion - (self.tappedTransaction.fiatNetAmount-0.01)).twoDecimals())".addSpaces()
+                self.labelProfit.text = "\(profitValue) \(currencySymbol)".replacingOccurrences(of: "-", with: "- ")
+                
+                if (self.labelProfit.text ?? "").contains("-") {
+                    // Loss
+                    self.labelProfit.textColor = Colors.getColor("losstext")
+                } else {
+                    // Profit
+                    self.labelProfit.textColor = Colors.getColor("profittext")
+                }
             }
             
         }
@@ -554,27 +646,4 @@ class TransactionViewController: UIViewController {
         }
     }
     
-}
-
-extension CGFloat {
-    
-    func toString() -> String {
-        
-        if self == 0 {
-            return "0"
-        } else {
-            var string = "\(self)".fixDecimals()
-            if string.split(separator: Locale.current.decimalSeparator!)[1].count == 1 {
-                
-                if string.split(separator: Locale.current.decimalSeparator!)[1] == "0" {
-                    
-                    return String(string.split(separator: Locale.current.decimalSeparator!)[0])
-                } else {
-                    return "\(string)0"
-                }
-            } else {
-                return string
-            }
-        }
-    }
 }

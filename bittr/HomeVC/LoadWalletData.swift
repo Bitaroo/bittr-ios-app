@@ -19,24 +19,13 @@ extension HomeViewController {
             return
         }
         
-        // Get channels.
+        // Get channels, balance, and funding transaction ID.
+        self.coreVC!.bittrWallet.satoshisLightning = 0
         self.coreVC?.bittrWallet.lightningChannels = BitcoinManager.shared.listChannels()
-        // Get funding transaction ID.
         if let activeChannel = self.coreVC?.bittrWallet.lightningChannels.getActiveChannel() {
             if let channelTxoID = activeChannel.fundingTxo?.txid as? String {
                 CacheManager.storeTxoID(txoID: channelTxoID)
             }
-        }
-        
-        // Get transactions.
-        self.coreVC?.bittrWallet.allTransactions = BitcoinManager.shared.listPayments()
-        
-        // Get onchain balance.
-        self.coreVC?.bittrWallet.satoshisOnchain = Int(BitcoinManager.shared.ldkNode!.listBalances().totalOnchainBalanceSats)
-        
-        // Get the lightning balance, by adding up the values of each channel.
-        self.coreVC!.bittrWallet.satoshisLightning = 0
-        if let activeChannel = self.coreVC!.bittrWallet.lightningChannels.getActiveChannel() {
             if Int(activeChannel.outboundCapacityMsat/1000) != 0 {
                 // Channel balance is more than punishment reserve.
                 self.coreVC!.bittrWallet.satoshisLightning += Int((activeChannel.outboundCapacityMsat / 1000) + (activeChannel.unspendablePunishmentReserve ?? 0))
@@ -45,6 +34,12 @@ extension HomeViewController {
                 self.coreVC!.bittrWallet.satoshisLightning += Int(activeChannel.channelValueSats - activeChannel.inboundCapacityMsat/1000 - activeChannel.counterpartyUnspendablePunishmentReserve)
             }
         }
+        
+        // Get transactions.
+        self.coreVC?.bittrWallet.allTransactions = BitcoinManager.shared.listPayments()
+        
+        // Get onchain balance.
+        self.coreVC?.bittrWallet.satoshisOnchain = Int(BitcoinManager.shared.ldkNode!.listBalances().totalOnchainBalanceSats)
         
         Task {
             // Check whether transactions were Bittr purchases.
@@ -172,10 +167,10 @@ extension HomeViewController {
         }
         
         // Add previously cached transactions to Bittr transactions array.
-        self.bittrTransactions.removeAllObjects()
+        self.bittrTransactions = [:]
         for eachTransaction in (CacheManager.getCachedData(key: "transactions") as? [Transaction]) ?? [Transaction]() {
             if eachTransaction.isBittr {
-                self.bittrTransactions.setValue(["amount":"\(eachTransaction.purchaseAmount)", "currency":eachTransaction.currency, "transferFee":eachTransaction.transferFee, "surcharge":eachTransaction.surcharge, "bittrFee":eachTransaction.bittrFee], forKey: eachTransaction.id)
+                self.bittrTransactions.updateValue(eachTransaction.toBittrTransaction(), forKey: eachTransaction.id)
             }
         }
         
@@ -186,63 +181,10 @@ extension HomeViewController {
         }
         
         Log.info("Will send \(sendableTxIDs.count) TxIds to Bittr.")
+        let bittrApiTransactions:[BittrTransaction]
         do {
-            let bittrApiTransactions = try await BittrService.shared.fetchBittrTransactions(txIds: sendableTxIDs, depositCodes: depositCodes)
+            bittrApiTransactions = try await BittrService.shared.fetchBittrTransactions(txIds: sendableTxIDs, depositCodes: depositCodes)
             Log.info("Bittr transactions: \(bittrApiTransactions.count)")
-            
-            CacheManager.updateSentToBittr(txids: sendableTxIDs)
-            
-            if bittrApiTransactions.count == 0 {
-                // There are no Bittr transactions.
-                return false
-            }
-            
-            // There are Bittr transactions.
-            // Check if any information is new.
-            var newTransactionsWereFound = false
-            
-            for eachTransaction in bittrApiTransactions {
-                if let cachedFundingTxID = CacheManager.getTxoID(), eachTransaction.txId == cachedFundingTxID {
-                    // This is a channel funding transaction.
-                    let thisTransaction = eachTransaction.createTransaction(coreVC: self.coreVC, isFundingTransaction: true)
-                    
-                    newTransactionsWereFound = true
-                    self.newTransactions += [thisTransaction]
-                    CacheManager.storeLightningTransaction(thisTransaction: thisTransaction)
-                } else {
-                    // This is not a channel funding transaction.
-                    self.bittrTransactions.setValue(["amount":eachTransaction.purchaseAmount, "currency":eachTransaction.currency, "transferFee":eachTransaction.transferFee, "surcharge":eachTransaction.surcharge, "bittrFee":eachTransaction.bittrFee], forKey: eachTransaction.txId)
-                    
-                    if sendAll {
-                        // Check transactions that were previously not recognized.
-                        for eachExistingTransaction in self.visibleTransactions {
-                            if eachExistingTransaction.id == eachTransaction.txId {
-                                newTransactionsWereFound = true
-                                eachExistingTransaction.isBittr = true
-                                eachExistingTransaction.purchaseAmount = eachTransaction.purchaseAmount.toNumber()
-                                eachExistingTransaction.currency = eachTransaction.currency
-                                let transferFee = eachTransaction.transferFee.toNumber().inSatoshis()
-                                eachExistingTransaction.transferFee = CGFloat(transferFee)
-                                eachExistingTransaction.surcharge = eachTransaction.surcharge.toNumber()
-                                eachExistingTransaction.bittrFee = eachTransaction.bittrFee.toNumber()
-                                if eachExistingTransaction.isLightning {
-                                    CacheManager.storeLightningTransaction(thisTransaction: eachExistingTransaction)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            
-            if sendAll {
-                if newTransactionsWereFound {
-                    CacheManager.updateCachedData(data: self.visibleTransactions, key: "transactions")
-                    self.homeTableView.reloadData()
-                }
-                return newTransactionsWereFound
-            } else {
-                return true
-            }
         } catch {
             Log.info("Bittr error: \(error.localizedDescription)")
             DispatchQueue.main.async {
@@ -251,6 +193,62 @@ extension HomeViewController {
                 }
             }
             return false
+        }
+        
+        CacheManager.updateSentToBittr(txids: sendableTxIDs)
+        
+        if bittrApiTransactions.count == 0 {
+            // There are no Bittr transactions.
+            return false
+        }
+        
+        // There are Bittr transactions.
+        // Check if any information is new.
+        var newTransactionsWereFound = false
+        
+        for eachTransaction in bittrApiTransactions {
+            if let cachedFundingTxID = CacheManager.getTxoID(), eachTransaction.txId == cachedFundingTxID {
+                // This is a channel funding transaction.
+                let thisTransaction = eachTransaction.createTransaction(coreVC: self.coreVC, isFundingTransaction: true)
+                
+                newTransactionsWereFound = true
+                self.newTransactions += [thisTransaction]
+                CacheManager.storeLightningTransaction(thisTransaction: thisTransaction)
+            } else {
+                // This is not a channel funding transaction.
+                self.bittrTransactions.updateValue(eachTransaction, forKey: eachTransaction.txId)
+                
+                if sendAll {
+                    // Check transactions that were previously not recognized.
+                    for eachExistingTransaction in self.visibleTransactions {
+                        if eachExistingTransaction.id == eachTransaction.txId {
+                            newTransactionsWereFound = true
+                            eachExistingTransaction.isBittr = true
+                            eachExistingTransaction.fiatNetAmount = eachTransaction.fiatNetAmount.toNumber()
+                            eachExistingTransaction.fiatGrossAmount = eachTransaction.fiatGrossAmount.toNumber()
+                            eachExistingTransaction.currency = eachTransaction.currency
+                            let transferFee = eachTransaction.transferFee.toNumber().inSatoshis()
+                            eachExistingTransaction.transferFee = CGFloat(transferFee)
+                            eachExistingTransaction.surcharge = eachTransaction.surcharge.toNumber()
+                            eachExistingTransaction.bittrFee = eachTransaction.bittrFee.toNumber()
+                            eachExistingTransaction.historicalExchangeRate = eachTransaction.historicalExchangeRate.toNumber()
+                            if eachExistingTransaction.isLightning {
+                                CacheManager.storeLightningTransaction(thisTransaction: eachExistingTransaction)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        if sendAll {
+            if newTransactionsWereFound {
+                CacheManager.updateCachedData(data: self.visibleTransactions, key: "transactions")
+                self.homeTableView.reloadData()
+            }
+            return newTransactionsWereFound
+        } else {
+            return true
         }
     }
     
@@ -482,14 +480,36 @@ extension HomeViewController {
             Log.info("There are no transactions.")
             self.showProfitLabel(currencySymbol: bitcoinValue.chosenCurrency, accumulatedProfit: accumulatedProfit, accumulatedInvestments: accumulatedInvestments, accumulatedCurrentValue: accumulatedCurrentValue)
         } else {
-            Log.info("There are transactions.")
             for eachTransaction in self.visibleTransactions {
                 if eachTransaction.isBittr {
                     let transactionValue = eachTransaction.received.inBTC()
-                    let transactionProfit = Int((transactionValue*bitcoinValue.currentValue).rounded())-Int(eachTransaction.purchaseAmount.rounded())
+                    var correctConversion = bitcoinValue.currentValue
                     
-                    accumulatedProfit += transactionProfit
-                    accumulatedInvestments += Int(eachTransaction.purchaseAmount.rounded())
+                    let transactionCurrency:String = {
+                        if eachTransaction.currency == "EUR" {
+                            return "€"
+                        } else {
+                            return "CHF"
+                        }
+                    }()
+                    if transactionCurrency != bitcoinValue.chosenCurrency {
+                        if transactionCurrency == "€" {
+                            correctConversion = self.coreVC!.bittrWallet.valueInEUR ?? 0
+                        } else {
+                            correctConversion = self.coreVC!.bittrWallet.valueInCHF ?? 0
+                        }
+                    }
+                    
+                    var transactionProfit = (transactionValue*correctConversion) - eachTransaction.fiatNetAmount
+                    var transactionInvestment = eachTransaction.fiatNetAmount
+                    
+                    if transactionCurrency != bitcoinValue.chosenCurrency {
+                        transactionProfit = (transactionProfit/correctConversion)*bitcoinValue.currentValue
+                        transactionInvestment = (eachTransaction.fiatNetAmount/correctConversion)*bitcoinValue.currentValue
+                    }
+                    
+                    accumulatedProfit += Int(transactionProfit.rounded())
+                    accumulatedInvestments += Int(transactionInvestment.rounded())
                     accumulatedCurrentValue += Int((transactionValue*bitcoinValue.currentValue).rounded())
                     
                     handledTransactions += 1
@@ -511,7 +531,7 @@ extension HomeViewController {
     func showProfitLabel(currencySymbol:String, accumulatedProfit:Int, accumulatedInvestments:Int, accumulatedCurrentValue:Int) {
         
         if accumulatedInvestments != 0 {
-            self.balanceCardGainLabel.text = "\(Int(((CGFloat(accumulatedProfit)/CGFloat(accumulatedInvestments))*100).rounded())) %".replacingOccurrences(of: "-", with: "") //  (\(currencySymbol) \(accumulatedProfit))"
+            self.balanceCardGainLabel.text = "\(Int(((CGFloat(accumulatedProfit)/CGFloat(accumulatedInvestments))*100).rounded())) %".replacingOccurrences(of: "-", with: "")
             self.balanceCardGainLabel.alpha = 1
             self.balanceCardProfitView.alpha = 1
         } else {
@@ -569,17 +589,25 @@ extension HomeViewController {
                 // It's an LNURL notification.
                 self.coreVC!.handleLightningAddressNotification(actualNotification)
             }
+        } else {
+            var userHasBittrAccount = false
+            for eachIbanEntity in self.coreVC!.bittrWallet.ibanEntities {
+                if eachIbanEntity.yourUniqueCode != "" {
+                    userHasBittrAccount = true
+                }
+            }
+            if userHasBittrAccount {
+                Log.info("Check for pending payout.")
+                self.coreVC!.checkPendingPayout()
+            }
         }
         
         // Check if peer connection has been successful.
         self.fetchAndPrintPeers()
         
         // Check if wallet is being removed from device.
-        if self.coreVC!.resettingPin, self.coreVC!.genericSpinner.isAnimating {
-            // We're removing the wallet from the device.
-            let restoreButton = UIButton()
-            restoreButton.accessibilityIdentifier = "restore"
-            self.coreVC!.settingsVC!.settingsTapped(restoreButton)
+        if (self.coreVC!.resettingPin || self.coreVC!.removingWalletForIncorrectPin), self.coreVC!.genericSpinner.isAnimating {
+            self.coreVC!.restoreWalletTapped()
         }
     }
 

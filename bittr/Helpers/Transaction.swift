@@ -31,10 +31,12 @@ class Transaction: NSObject {
     // Bittr purchases
     var isBittr = false
     var currency = "EUR"
-    var purchaseAmount: CGFloat = 0
+    var fiatNetAmount: CGFloat = 0
+    var fiatGrossAmount: CGFloat = 0
     var transferFee: CGFloat = 0
     var surcharge: CGFloat = 0
     var bittrFee: CGFloat = 0
+    var historicalExchangeRate: CGFloat = 0
     
     // Swaps
     var isSwap = false
@@ -59,7 +61,7 @@ enum SwapStatus {
 
 extension PaymentDetails {
     
-    func createTransaction(coreVC:CoreViewController?, bittrTransactions:NSMutableDictionary?) -> Transaction {
+    func createTransaction(coreVC:CoreViewController?, bittrTransactions:[String:BittrTransaction]?) -> Transaction {
         
         // Create transaction object.
         let thisTransaction = Transaction()
@@ -110,34 +112,30 @@ extension PaymentDetails {
         thisTransaction.lnDescription = CacheManager.getInvoiceDescription(preimage: thisTransaction.id)
         
         // Check if transaction is Bittr.
-        if bittrTransactions != nil, (bittrTransactions!.allKeys as! [String]).contains(thisTransaction.id) {
+        if bittrTransactions != nil, let thisBittrTransaction = bittrTransactions![thisTransaction.id] {
+            
             thisTransaction.isBittr = true
-            thisTransaction.currency = (bittrTransactions![thisTransaction.id] as! [String:Any])["currency"] as! String
-            thisTransaction.purchaseAmount = ((bittrTransactions![thisTransaction.id] as! [String:Any])["amount"] as! String).toNumber()
+            
+            // Currency
+            thisTransaction.currency = thisBittrTransaction.currency
+            
+            // Fiat net amount.
+            thisTransaction.fiatNetAmount = thisBittrTransaction.fiatNetAmount.toNumber()
+            
+            // Fiat gross amount.
+            thisTransaction.fiatGrossAmount = thisBittrTransaction.fiatGrossAmount.toNumber()
             
             // Transfer fee.
-            if let transferFeeString = (bittrTransactions![thisTransaction.id] as! [String:Any])["transferFee"] as? String {
-                let transferFee = transferFeeString.toNumber().inSatoshis()
-                thisTransaction.transferFee = CGFloat(transferFee)
-            } else if let transferFee = (bittrTransactions![thisTransaction.id] as! [String:Any])["transferFee"] as? CGFloat {
-                thisTransaction.transferFee = transferFee
-            }
+            thisTransaction.transferFee = CGFloat(thisBittrTransaction.transferFee.toNumber().inSatoshis())
             
             // Surcharge.
-            if let surchargeString = (bittrTransactions![thisTransaction.id] as! [String:Any])["surcharge"] as? String {
-                let surcharge = surchargeString.toNumber()
-                thisTransaction.surcharge = surcharge
-            } else if let surcharge = (bittrTransactions![thisTransaction.id] as! [String:Any])["surcharge"] as? CGFloat {
-                thisTransaction.surcharge = surcharge
-            }
+            thisTransaction.surcharge = thisBittrTransaction.surcharge.toNumber()
             
             // Bittr fee.
-            if let bittrFeeString = (bittrTransactions![thisTransaction.id] as! [String:Any])["bittrFee"] as? String {
-                let bittrFee = bittrFeeString.toNumber()
-                thisTransaction.bittrFee = bittrFee
-            } else if let bittrFee = (bittrTransactions![thisTransaction.id] as! [String:Any])["bittrFee"] as? CGFloat {
-                thisTransaction.bittrFee = bittrFee
-            }
+            thisTransaction.bittrFee = thisBittrTransaction.bittrFee.toNumber()
+            
+            // Historical exchange rate.
+            thisTransaction.historicalExchangeRate = thisBittrTransaction.historicalExchangeRate.toNumber()
         }
         
         // Return new transaction.
@@ -169,10 +167,12 @@ extension BittrTransaction {
         // Bittr details.
         thisTransaction.isBittr = true
         thisTransaction.currency = self.currency
-        thisTransaction.purchaseAmount = self.purchaseAmount.toNumber()
+        thisTransaction.fiatNetAmount = self.fiatNetAmount.toNumber()
+        thisTransaction.fiatGrossAmount = self.fiatGrossAmount.toNumber()
         thisTransaction.transferFee = CGFloat(self.transferFee.toNumber().inSatoshis())
         thisTransaction.surcharge = self.surcharge.toNumber()
         thisTransaction.bittrFee = self.bittrFee.toNumber()
+        thisTransaction.historicalExchangeRate = self.historicalExchangeRate.toNumber()
         
         thisTransaction.lnDescription = CacheManager.getInvoiceDescription(preimage: self.txId)
         if let actualChannels = coreVC?.bittrWallet.lightningChannels, let activeChannel = actualChannels.getActiveChannel() {
@@ -181,5 +181,27 @@ extension BittrTransaction {
         
         // Return new transaction.
         return thisTransaction
+    }
+}
+
+extension Transaction {
+    
+    func toBittrTransaction() -> BittrTransaction {
+        
+        let bittrTransaction = BittrTransaction(
+            txId: "",
+            transferType: "",
+            historicalExchangeRate: "\(self.historicalExchangeRate)",
+            datetime: "",
+            currency: self.currency,
+            bitcoinAmount: "",
+            transferFee: "\(self.transferFee.inBTC())",
+            bittrFee: "\(self.bittrFee)",
+            surcharge: "\(self.surcharge)",
+            fiatNetAmount: "\(self.fiatNetAmount)",
+            fiatGrossAmount: "\(self.fiatGrossAmount)"
+        )
+        
+        return bittrTransaction
     }
 }

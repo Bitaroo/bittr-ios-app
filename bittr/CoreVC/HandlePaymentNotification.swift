@@ -55,7 +55,9 @@ extension CoreViewController {
         self.hideAlert()
         self.pendingLabel.text = Language.getWord(withID: "receivingpayment")
         self.showPendingView()
-        self.facilitateNotificationPayout()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            self.facilitateNotificationPayout()
+        }
     }
     
     @objc func facilitateNotificationPayout() {
@@ -91,20 +93,12 @@ extension CoreViewController {
             
             Task {
                 // Create invoice.
-                let invoice:Bolt11Invoice
-                do {
-                    invoice = try await BitcoinManager.shared.receivePayment(
-                        amountMsat: UInt64(amountMsat),
-                        description: notificationId,
-                        expirySecs: 3600
-                    )
-                    Log.info("Did create invoice.")
-                } catch {
-                    Log.info("Couldn't create invoice.")
+                guard let invoice = await BitcoinManager.shared.getInvoice(
+                    amountMsat: UInt64(amountMsat),
+                    description: notificationId,
+                    expirySecs: 3600)
+                else {
                     DispatchQueue.main.async {
-                        SentrySDK.capture(error: error) { scope in
-                            scope.setExtra(value: "HandlePaymentNotification row 141", key: "context")
-                        }
                         self.hidePendingView()
                         self.lightningNotification = nil
                         self.showAlert(presentingController: self, title: Language.getWord(withID: "bittrpayout"), message: Language.getWord(withID: "bittrpayoutfail"), buttons: [Language.getWord(withID: "close")], actions: nil)
@@ -113,7 +107,7 @@ extension CoreViewController {
                 }
                 
                 // Cache payment details.
-                if let invoiceHash = self.getInvoiceHash(invoiceString: invoice.description), let paymentDetails = BitcoinManager.shared.getPaymentDetails(paymentHash: invoiceHash) {
+                if let invoiceHash = invoice.description.getInvoiceHash(), let paymentDetails = BitcoinManager.shared.getPaymentDetails(paymentHash: invoiceHash) {
                     let newTimestamp = Int(Date().timeIntervalSince1970)
                     CacheManager.storeInvoiceTimestamp(preimage: paymentDetails.kind.transactionID ?? paymentDetails.id, timestamp: newTimestamp)
                     CacheManager.storeInvoiceDescription(preimage: paymentDetails.kind.transactionID ?? paymentDetails.id, desc: notificationId)
@@ -234,7 +228,7 @@ extension CoreViewController {
                     } else {
                         // This is a normal incoming payment.
                         let thisTransaction = paymentDetails.createTransaction(coreVC: self, bittrTransactions: nil)
-                        self.launchPaymentVC(thisTransaction: thisTransaction, paymentDetails: paymentDetails)
+                        self.launchTransactionVC(thisTransaction: thisTransaction, paymentDetails: paymentDetails)
                     }
                 }
             case .channelClosed(channelId: _, userChannelId: _, counterpartyNodeId: _, reason: let reason):
@@ -341,6 +335,11 @@ extension CoreViewController {
                         case .invoiceRequestRejected: failureReason = Language.getWord(withID: "invoiceRequestRejected")
                         case .blindedPathCreationFailed: failureReason = Language.getWord(withID: "blindedPathCreationFailed")
                         }
+                        
+                        // Inform Sentry.
+                        SentrySDK.capture(message: failureReason) { scope in
+                            scope.setExtra(value: "HandlePaymentNotification row 341", key: "context")
+                        }
                     }
                     
                     // Show alert.
@@ -361,14 +360,18 @@ extension CoreViewController {
         }
     }
     
-    func launchPaymentVC(thisTransaction:Transaction, paymentDetails:PaymentDetails?) {
+    func launchTransactionVC(thisTransaction:Transaction, paymentDetails:PaymentDetails?) {
         
-        self.receivedBittrTransaction = thisTransaction
+        if thisTransaction.isBittr {
+            self.receivedBittrTransaction = thisTransaction
+        } else {
+            self.homeVC?.tappedTransaction = thisTransaction
+        }
         
         DispatchQueue.main.async {
             self.homeVC?.addLightningTransaction(thisTransaction: thisTransaction, paymentDetails: paymentDetails)
             if !CacheManager.getInvoiceDescription(preimage: thisTransaction.id).contains("Swap onchain to lightning ") {
-                self.performSegue(withIdentifier: "CoreToLightning", sender: self)
+                self.homeVC?.performSegue(withIdentifier: "HomeToTransaction", sender: self)
             }
             CacheManager.storeLightningTransaction(thisTransaction: thisTransaction)
         }
@@ -384,7 +387,7 @@ extension CoreViewController {
                     Log.info("Found correct transaction in transactions table.")
                     self.receivedBittrTransaction = eachTransaction
                     DispatchQueue.main.async {
-                        self.performSegue(withIdentifier: "CoreToLightning", sender: self)
+                        self.homeVC?.performSegue(withIdentifier: "HomeToTransaction", sender: self)
                     }
                 }
             }
@@ -412,7 +415,6 @@ extension CoreViewController {
                         Log.info("DEBUG - Bittr API returned transaction:")
                         print("  - txId: \(firstTransaction.txId)")
                         print("  - bitcoinAmount: '\(firstTransaction.bitcoinAmount)'")
-                        print("  - purchaseAmount: '\(firstTransaction.purchaseAmount)'")
                         print("  - currency: '\(firstTransaction.currency)'")
                         print("  - transferFee: '\(firstTransaction.transferFee)'")
                         print("  - datetime: '\(firstTransaction.datetime)'")
@@ -426,18 +428,19 @@ extension CoreViewController {
                             // Add payout ID to cache.
                             if let notificationId = self.lightningNotification?.notificationID {
                                 CacheManager.storeInvoiceDescription(preimage: paymentPreimage, desc: notificationId)
+                                self.lightningNotification = nil
                             }
                             
                             // Create transaction object.
                             let thisTransaction = bittrApiTransactions.first!.createTransaction(coreVC: self, isFundingTransaction: isFundingTransaction)
-                            self.launchPaymentVC(thisTransaction: thisTransaction, paymentDetails: nil)
+                            self.launchTransactionVC(thisTransaction: thisTransaction, paymentDetails: nil)
                         }
                     } else {
                         Log.info("channelPending: Received no transaction details from Bittr API.")
                         print("Funding txid: \(paymentPreimage)")
                         if paymentDetails != nil {
                             let thisTransaction = paymentDetails!.createTransaction(coreVC: self, bittrTransactions: nil)
-                            self.launchPaymentVC(thisTransaction: thisTransaction, paymentDetails: paymentDetails!)
+                            self.launchTransactionVC(thisTransaction: thisTransaction, paymentDetails: paymentDetails!)
                         }
                     }
                 } catch {
@@ -448,7 +451,7 @@ extension CoreViewController {
                         }
                         if paymentDetails != nil {
                             let thisTransaction = paymentDetails!.createTransaction(coreVC: self, bittrTransactions: nil)
-                            self.launchPaymentVC(thisTransaction: thisTransaction, paymentDetails: paymentDetails!)
+                            self.launchTransactionVC(thisTransaction: thisTransaction, paymentDetails: paymentDetails!)
                         }
                     }
                 }

@@ -259,19 +259,6 @@ class SendViewController: UIViewController, UITextFieldDelegate, AVCaptureMetada
         }
     }
     
-    func checkForPendingURI() {
-        
-        if self.pendingBitcoinURI != nil {
-            self.setAddressFromURI(address: self.pendingBitcoinURI!.address, amount: self.pendingBitcoinURI!.amount, label: self.pendingBitcoinURI!.label)
-            self.pendingBitcoinURI = nil // Clear after handling
-        }
-        
-        if self.pendingLightningURI != nil {
-            self.setInvoiceFromURI(invoice: self.pendingLightningURI!)
-            self.pendingLightningURI = nil // Clear after handling
-        }
-    }
-    
     override func viewWillAppear(_ animated: Bool) {
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillDisappear), name: UIResponder.keyboardWillHideNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillAppear), name: UIResponder.keyboardWillShowNotification, object: nil)
@@ -354,94 +341,6 @@ class SendViewController: UIViewController, UITextFieldDelegate, AVCaptureMetada
         }
     }
     
-    func handleLNURLAmountCompletion() {
-        
-        guard let callback = pendingLNURLCallback,
-              let minAmount = pendingLNURLMinAmount,
-              let maxAmount = pendingLNURLMaxAmount,
-              let amountText = amountTextField.text,
-              !amountText.isEmpty else {
-            return
-        }
-        
-        // Convert amount to millisatoshis based on current currency
-        var enteredAmount: Int
-        if self.selectedCurrency == .satoshis {
-            enteredAmount = Int(amountText.toNumber()) * 1000 // Convert satoshis to millisatoshis
-        } else if self.selectedCurrency == .bitcoin {
-            enteredAmount = amountText.toNumber().inSatoshis() * 1000 // Convert to millisatoshis
-        } else { // .currency (fiat)
-            let fiatAmount = amountText.toNumber()
-            let bitcoinValue = self.getCorrectBitcoinValue(coreVC: self.coreVC!)
-            let btcAmount = fiatAmount / bitcoinValue.currentValue
-            
-            // Safety check for invalid values
-            guard btcAmount.isFinite && !btcAmount.isNaN && bitcoinValue.currentValue > 0 else {
-                Log.info("376 Invalid values.")
-                print("⚠️ Warning: Invalid values - fiatAmount: \(fiatAmount), bitcoinValue: \(bitcoinValue.currentValue), btcAmount: \(btcAmount)")
-                return
-            }
-            
-            let satoshis = btcAmount.inSatoshis()
-            enteredAmount = satoshis * 1000 // Convert to millisatoshis
-        }
-        
-        // Validate amount is within range
-        if enteredAmount < minAmount || enteredAmount > maxAmount {
-            let minSats = minAmount / 1000
-            let maxSats = maxAmount / 1000
-            self.showAlert(presentingController: self, title: Language.getWord(withID: "oops"), message: Language.getWord(withID: "lnurlbetween").replacingOccurrences(of: "<min>", with: "\(minSats)").replacingOccurrences(of: "<max>", with: "\(maxSats)"), buttons: [Language.getWord(withID: "okay")], actions: nil)
-            return
-        }
-        
-        // Store description before clearing
-        let description = self.pendingLNURLDescription
-        
-        // Clear pending data
-        self.pendingLNURLCallback = nil
-        self.pendingLNURLDescription = nil
-        self.pendingLNURLMinAmount = nil
-        self.pendingLNURLMaxAmount = nil
-        
-        // Send the LNURL payment request
-        self.amountTextField.resignFirstResponder()
-        self.sendPayRequest(callbackURL: callback, amount: enteredAmount, sendVC: self, receiveVC: nil, receivedDescription: description)
-    }
-    
-    func handleWithdrawAmountCompletion() {
-        guard let callback = pendingWithdrawCallback,
-              let k1 = pendingWithdrawK1,
-              let minAmount = pendingWithdrawMinAmount,
-              let maxAmount = pendingWithdrawMaxAmount,
-              let amountText = amountTextField.text,
-              !amountText.isEmpty else {
-            return
-        }
-        
-        // Convert amount to millisatoshis
-        let enteredAmount = Int(amountText.toNumber()) * 1000
-        
-        // Validate amount is within range
-        if enteredAmount < minAmount || enteredAmount > maxAmount {
-            let minSats = minAmount / 1000
-            let maxSats = maxAmount / 1000
-            self.showAlert(presentingController: self, title: Language.getWord(withID: "oops"), message: Language.getWord(withID: "lnurlbetween").replacingOccurrences(of: "<min>", with: "\(minSats)").replacingOccurrences(of: "<max>", with: "\(maxSats)"), buttons: [Language.getWord(withID: "okay")], actions: nil)
-            return
-        }
-        
-        // Clear pending withdraw data
-        self.pendingWithdrawCallback = nil
-        self.pendingWithdrawK1 = nil
-        self.pendingWithdrawMinAmount = nil
-        self.pendingWithdrawMaxAmount = nil
-        
-        // Send the withdraw request
-        self.amountTextField.resignFirstResponder()
-        self.sendWithdrawRequest(callbackURL: callback, amount: enteredAmount, k1: k1, sendVC: self, receiveVC: nil)
-    }
-    
-    
-    
     @objc func selectBTCCurrency() {
         self.btcLabel.text = "BTC"
         self.selectedCurrency = .bitcoin
@@ -479,25 +378,13 @@ class SendViewController: UIViewController, UITextFieldDelegate, AVCaptureMetada
         }
         self.view.endEditing(true)
         if let actualString = UIPasteboard.general.string {
-            if !actualString.contains("bitcoin"), !actualString.lowercased().hasPrefix("ln"), !actualString.lowercased().contains("@") {
-                self.toTextField.text = actualString
-            } else {
-                self.handleScannedOrPastedString(actualString, scanned: false)
-            }
+            self.handleScannedOrPastedString(actualString, scanned: false)
         }
     }
     
     @IBAction func qrButtonTapped(_ sender: UIButton) {
         self.view.endEditing(true)
         self.showScannerView()
-    }
-    
-    @IBAction func keyboardButtonTapped(_ sender: UIButton) {
-        
-        if let actualCaptureSession = captureSession {
-            actualCaptureSession.stopRunning()
-        }
-        self.toTextField.becomeFirstResponder()
     }
     
     @IBAction func backgroundButtonTapped(_ sender: UIButton) {
@@ -567,10 +454,10 @@ class SendViewController: UIViewController, UITextFieldDelegate, AVCaptureMetada
     }
     
     @IBAction func sendButtonTapped(_ sender: UIButton) {
+        guard self.checkInternetConnection() else { return }
+        
         // Send onchain transaction.
-        if self.checkInternetConnection() {
-            self.confirmSendOnchain()
-        }
+        self.confirmSendOnchain()
     }
     
     
@@ -593,6 +480,7 @@ class SendViewController: UIViewController, UITextFieldDelegate, AVCaptureMetada
         
         if (sender.accessibilityIdentifier ?? "") == "onchain", self.bitcoinQR != "" {
             self.toTextField.text = self.bitcoinQR
+            self.bitcoinQR = ""
         } else {
             // Reset fields.
             self.resetFields()
@@ -640,134 +528,6 @@ class SendViewController: UIViewController, UITextFieldDelegate, AVCaptureMetada
         present(actionSheet, animated: true, completion: nil)
     }
     
-    // MARK: - URI Handling Methods
-    
-    func setAddressFromURI(address: String, amount: String, label: String) {
-        
-        // First, switch to regular (on-chain) mode
-        // Look for the regular button and tap it programmatically
-        if let regularButton = self.regularButton {
-            regularButton.sendActions(for: .touchUpInside)
-        }
-        
-        // Wait a moment for the mode switch to complete, then set the address
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            // Set the address in the text field
-            self.toTextField.text = address
-            
-            // Set the amount if provided
-            if !amount.isEmpty {
-                // Convert BTC amount to satoshis
-                if let btcAmount = Double(amount) {
-                    let satoshis = Int(btcAmount * 100_000_000) // Convert BTC to satoshis
-                    self.amountTextField.text = "\(satoshis)"
-                    self.btcLabel.text = "Sats"
-                    self.selectedCurrency = .satoshis
-                    print("Converted Bitcoin URI amount from \(amount) BTC to \(satoshis) satoshis")
-                } else {
-                    // If conversion fails, set the amount as-is (might be in satoshis already)
-                    self.amountTextField.text = amount
-                    Log.info("Could not convert Bitcoin URI amount.")
-                    print("Setting as-is: \(amount)")
-                }
-            }
-            
-            print("Set Bitcoin address from URI: \(address), amount: \(amount), label: \(label)")
-        }
-    }
-    
-    func setInvoiceFromURI(invoice: String) {
-        
-        // First, switch to instant (Lightning) mode
-        // Look for the instant button and tap it programmatically
-        if let instantButton = self.instantButton {
-            instantButton.sendActions(for: .touchUpInside)
-        }
-        
-        // Wait a moment for the mode switch to complete, then set the invoice
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            // Set the invoice in the text field
-            self.toTextField.text = invoice
-            
-            // Parse the Lightning invoice to extract the amount
-            if invoice.lowercased().hasPrefix("ln") {
-                if let parsedInvoice = Bindings.Bolt11Invoice.fromStr(s: invoice).getValue() {
-                    if let invoiceAmountMilli = parsedInvoice.amountMilliSatoshis() {
-                        let invoiceAmount = Int(invoiceAmountMilli)/1000
-                        self.amountTextField.text = "\(invoiceAmount)"
-                        self.btcLabel.text = "Sats"
-                        self.selectedCurrency = .satoshis
-                        print("Extracted amount from Lightning invoice: \(invoiceAmount) sats")
-                    } else {
-                        Log.info("Lightning invoice has no amount (zero amount invoice)")
-                    }
-                } else {
-                    Log.info("Failed to parse Lightning invoice")
-                }
-            }
-            
-            print("Set Lightning invoice from URI: \(invoice)")
-        }
-    }
-    
-}
-
-extension UITextField {
-    
-    func addDoneButton(target:Any, returnaction:Selector) {
-        
-        let toolbar:UIToolbar = UIToolbar()
-        toolbar.barStyle = .default
-        toolbar.items = [
-                UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: self, action: nil),
-                UIBarButtonItem(title: Language.getWord(withID: "done"), style: .done, target: target, action: returnaction)
-            ]
-        toolbar.sizeToFit()
-        self.inputAccessoryView = toolbar
-    }
-}
-
-extension UIViewController {
-    
-    func checkInternetConnection() -> Bool {
-        // Check internet connection.
-        if !Reachability.isConnectedToNetwork() {
-            // User not connected to internet.
-            self.showAlert(presentingController: self, title: Language.getWord(withID: "checkyourconnection"), message: Language.getWord(withID: "trytoconnect"), buttons: [Language.getWord(withID: "okay")], actions: nil)
-            return false
-        } else {
-            return true
-        }
-    }
-}
-
-extension String {
-    
-    func fixDecimals() -> String {
-        return self.replacingOccurrences(of: ".", with: Locale.current.decimalSeparator!).replacingOccurrences(of: ",", with: Locale.current.decimalSeparator!)
-    }
-}
-
-extension CGFloat {
-    
-    func formattedBitcoin() -> String {
-        // Debug: print the values to see what's happening
-        print("Debug - btcValue: \(self)")
-        
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = 8
-        formatter.maximumFractionDigits = 8
-        
-        // Handle very small amounts (less than 1 satoshi)
-        if self < 0.00000001 {
-            return "0.00000000"
-        }
-        
-        let result = formatter.string(from: NSNumber(value: self)) ?? "0.00000000"
-        print("Debug - formatted result: \(result)")
-        return result
-    }
 }
 
 enum OnchainOrLightning {

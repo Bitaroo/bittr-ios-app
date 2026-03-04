@@ -24,8 +24,8 @@ class DeviceViewController: UIViewController, UNUserNotificationCenterDelegate, 
         ["id":"bittrpeer", "label":Language.getWord(withID: "bittrpeer"), "button":Language.getWord(withID: "check"), "icon":"point.topleft.down.to.point.bottomright.curvepath.fill"],
         ["id":"purchases", "label":Language.getWord(withID: "bittrpurchases"), "button":Language.getWord(withID: "check"), "icon":"banknote.fill"],
         ["id":"notification", "label":Language.getWord(withID: "bittrnotification"), "button":Language.getWord(withID: "retry"), "icon":"envelope.fill"],
-        ["id":"lightningchannels", "label":Language.getWord(withID: "lightningchannels2"), "button":"", "icon":"bolt.fill"],
-        ["id":"cache", "label":Language.getWord(withID: "cachedimages"), "button":Language.getWord(withID: "empty"), "icon":"photo.fill"]
+        ["id":"pendingpayouts", "label":Language.getWord(withID: "bittrpendingpayout"), "button":Language.getWord(withID: "check"), "icon":"hourglass"],
+        ["id":"lightningchannels", "label":Language.getWord(withID: "lightningchannels2"), "button":"", "icon":"bolt.fill"]
     ]
     
     // Header
@@ -37,6 +37,7 @@ class DeviceViewController: UIViewController, UNUserNotificationCenterDelegate, 
     var tappedCell:DeviceTableViewCell?
     var temporaryNotificationToken = ""
     var channelsCount:String?
+    var pendingPayout:BittrPendingPayout?
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -121,39 +122,6 @@ class DeviceViewController: UIViewController, UNUserNotificationCenterDelegate, 
         present(actionSheet, animated: true, completion: nil)
     }
     
-    func getToken() {
-        
-        let current = UNUserNotificationCenter.current()
-        current.getNotificationSettings { (settings) in
-            
-            if settings.authorizationStatus != .authorized {
-                // User hasn't accepted push notifications.
-                
-                current.delegate = self
-                current.requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
-                    
-                    Log.info("Permission granted: \(granted)")
-                    guard granted else {return}
-                    
-                    // Double check that the preference is now authorized.
-                    current.getNotificationSettings { (settings) in
-                        Log.info("Notification settings: \(settings)")
-                        guard settings.authorizationStatus == .authorized else {return}
-                        DispatchQueue.main.async {
-                            // Register for notifications.
-                            UIApplication.shared.registerForRemoteNotifications()
-                        }
-                    }
-                }
-            } else {
-                // User has accepted push notifications.
-                DispatchQueue.main.async {
-                    UIApplication.shared.registerForRemoteNotifications()
-                }
-            }
-        }
-    }
-    
     @objc func showToken(notification:NSNotification) {
         if let userInfo = notification.userInfo as [AnyHashable:Any]? {
             if let notificationToken = userInfo["token"] as? String {
@@ -210,7 +178,7 @@ class DeviceViewController: UIViewController, UNUserNotificationCenterDelegate, 
         self.tappedCell?.animateCell()
         
         Task {
-            await BitcoinManager.shared.didEstablishPeerConnection()
+            _ = await BitcoinManager.shared.didEstablishPeerConnection()
             self.checkPeerConnection()
         }
     }
@@ -343,5 +311,149 @@ extension UIViewController {
             }
         }
     }
+    
+    func checkPendingPayout() {
+        
+        let deviceVC = self as? DeviceViewController
+        let coreVC = self as? CoreViewController
+        deviceVC?.tappedCell?.animateCell()
+        
+        let lightningPubKey = BitcoinManager.shared.nodeId()!
+        let timestamp = Int(Date().timeIntervalSince1970)
+        
+        Task {
+            let lightningSignature:String
+            do {
+                lightningSignature = try await BitcoinManager.shared.signMessage(message: "notifications:\(lightningPubKey):\(timestamp)")
+            } catch {
+                Log.info("Could not sign message. \(error.localizedDescription)")
+                return
+            }
+            
+            await CallsManager.makeApiCall(url: "https://getbittr.com/api/notifications?timestamp=\(timestamp)&signature=\(lightningSignature)&pubkey=\(lightningPubKey)", parameters: nil, getOrPost: .get) { result in
+                
+                DispatchQueue.main.async {
+                    deviceVC?.tappedCell?.stopAnimating()
+                    deviceVC?.tappedCell = nil
+                    
+                    switch result {
+                    case .success(let receivedDictionary):
+                        Log.info("Successfully received notifications dictionary.")
+                        
+                        let receivedNotifications = receivedDictionary.toNotifications()
+                        print("Received notifications: \(receivedNotifications.count)")
+                        
+                        guard let lastNotification = receivedNotifications.last, let amountMsat = lastNotification.transaction?["bitcoin_amount"] as? String else {
+                            Log.info("No notifications received.")
+                            if deviceVC != nil {
+                                deviceVC!.showAlert(presentingController: deviceVC!, title: Language.getWord(withID: "bittrpendingpayout"), message: Language.getWord(withID: "bittrpendingpayout2"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+                            }
+                            return
+                        }
+                        
+                        Log.info("Payout available for handling.")
+                        deviceVC?.pendingPayout = lastNotification
+                        coreVC?.pendingPayout = lastNotification
+                        self.showAlert(presentingController: self, title: Language.getWord(withID: "bittrpendingpayout"), message: Language.getWord(withID: "bittrpendingpayout3"), buttons: [Language.getWord(withID: "cancel"), Language.getWord(withID: "confirm")], actions: [nil, #selector(self.handlePendingPayout)])
+                    case .failure(let error):
+                        Log.info("Did not receive notifications dictionary: \(error)")
+                        if deviceVC != nil {
+                            deviceVC!.showAlert(presentingController: deviceVC!, title: Language.getWord(withID: "bittrpendingpayout"), message: Language.getWord(withID: "bittrpendingpayout2"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    @objc func handlePendingPayout() {
+        self.hideAlert()
+        
+        let deviceVC = self as? DeviceViewController
+        let coreVC = self as? CoreViewController
+        let pendingPayout = deviceVC?.pendingPayout ?? coreVC!.pendingPayout!
+        
+        // Create notification.
+        let thisNotification = BittrNotification()
+        thisNotification.id = UUID().uuidString
+        thisNotification.date = Date()
+        thisNotification.type = .lightningPayout
+        thisNotification.notificationID = pendingPayout.id!
+        thisNotification.amountMsat = (pendingPayout.transaction!["bitcoin_amount"] as! String).toNumber().inSatoshis() * 1000
+        
+        // Cache notification.
+        CacheManager.cacheLastNotification(thisNotification)
+        
+        // Handle notification payout.
+        (deviceVC?.coreVC ?? coreVC!).wasNotified = true
+        (deviceVC?.coreVC ?? coreVC!).handlePayoutNotification(thisNotification)
+        
+        // Dismiss DeviceVC.
+        coreVC?.pendingPayout = nil
+        deviceVC?.dismiss(animated: true)
+    }
 }
 
+extension NSDictionary {
+    
+    func toNotifications() -> [BittrPendingPayout] {
+        
+        if let data = self["data"] as? [NSDictionary] {
+            
+            var pendingPayouts = [BittrPendingPayout]()
+            
+            for eachDictionary in data {
+                guard
+                    let insertedAt = eachDictionary["inserted_at"] as? String,
+                    let sentAt = eachDictionary["sent_at"] as? String,
+                    let status = eachDictionary["status"] as? String,
+                    let notificationType = eachDictionary["notification_type"] as? String,
+                    let attemptsCount = eachDictionary["attempts_count"] as? Int,
+                    let id = eachDictionary["id"] as? String,
+                    let lastAttemptAt = eachDictionary["last_attempt_at"] as? String,
+                    let transaction = eachDictionary["transaction"] as? NSDictionary
+                else {
+                    break
+                }
+                
+                let thisPendingPayout = BittrPendingPayout()
+                
+                let dateFormatter = DateFormatter()
+                dateFormatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+                
+                thisPendingPayout.insertedAt = dateFormatter.date(from: insertedAt)
+                thisPendingPayout.sentAt = dateFormatter.date(from: sentAt)
+                thisPendingPayout.lastAttemptAt = dateFormatter.date(from: lastAttemptAt)
+                thisPendingPayout.status = status
+                thisPendingPayout.notificationType = notificationType
+                thisPendingPayout.attemptsCount = attemptsCount
+                thisPendingPayout.id = id
+                thisPendingPayout.transaction = transaction
+                
+                if thisPendingPayout.notificationType == "payout", thisPendingPayout.status == "sent" {
+                    pendingPayouts += [thisPendingPayout]
+                }
+            }
+            
+            pendingPayouts.sort { payout1, payout2 in
+                payout2.lastAttemptAt! > payout1.lastAttemptAt!
+            }
+            
+            return pendingPayouts
+        } else {
+            return []
+        }
+    }
+}
+
+class BittrPendingPayout: NSObject {
+    var attemptsCount:Int?
+    var id:String?
+    var insertedAt:Date?
+    var lastAttemptAt:Date?
+    var lightningInvoice:String?
+    var notificationType:String?
+    var sentAt:Date?
+    var status:String?
+    var transaction:NSDictionary?
+}

@@ -38,10 +38,10 @@ extension HomeViewController {
             self.visibleTransactions = cachedTransactions
             self.newTransactions = cachedTransactions
             
-            self.bittrTransactions.removeAllObjects()
+            self.bittrTransactions = [:]
             for eachTransaction in self.visibleTransactions {
                 if eachTransaction.isBittr {
-                    self.bittrTransactions.setValue(["amount":"\(eachTransaction.purchaseAmount)", "currency":eachTransaction.currency, "transferFee":eachTransaction.transferFee, "surcharge":eachTransaction.surcharge, "bittrFee":eachTransaction.bittrFee], forKey: eachTransaction.id)
+                    self.bittrTransactions.updateValue(eachTransaction.toBittrTransaction(), forKey: eachTransaction.id)
                 }
             }
             

@@ -19,13 +19,19 @@ extension TransactionViewController {
         self.titleConfirmations.text = Language.getWord(withID: "confirmations")
         self.titleDescription.text = Language.getWord(withID: "description")
         self.titleCurrentValue.text = Language.getWord(withID: "currentvalue")
-        self.titlePurchaseValue.text = Language.getWord(withID: "purchasevalue")
         self.titleProfit.text = Language.getWord(withID: "profit")
+        self.titleGrossAmount.text = Language.getWord(withID: "receivedatbittr")
         self.titleTransferFee.text = Language.getWord(withID: "transferfee")
         self.titleBittrFee.text = Language.getWord(withID: "bittrfee")
         self.titleSurcharge.text = Language.getWord(withID: "surcharge")
+        self.titleNetAmount.text = Language.getWord(withID: "purchasevalue")
+        self.titleBittrCurrentValue.text = Language.getWord(withID: "currentvalue")
+        self.titleExchangeRate.text = Language.getWord(withID: "exchangerate")
         self.titleNote.text = Language.getWord(withID: "note")
         self.titleAddANote.text = Language.getWord(withID: "addanote")
+        self.bittrPayoutSubtitle.text = Language.getWord(withID: "goodjob")
+        self.alertTitle.text = Language.getWord(withID: "reminder")
+        self.alertLabel.text = Language.getWord(withID: "reminderbody")
         
     }
     
@@ -34,6 +40,10 @@ extension TransactionViewController {
         // Card
         self.view.backgroundColor = Colors.getColor("yelloworblue1")
         self.yellowCard.backgroundColor = Colors.getColor("yelloworblue2")
+        
+        // Alert
+        self.alertCard.backgroundColor = Colors.getColor("whiteorblue2")
+        self.alertLabel.textColor = Colors.getColor("blackorwhite")
         
         // Date
         self.labelDate.textColor = Colors.getColor("blackorwhite")
@@ -75,13 +85,17 @@ extension TransactionViewController {
         // Value
         self.cardValue.backgroundColor = Colors.getColor("whiteorblue3")
         self.labelCurrentValue.textColor = Colors.getColor("blackorwhite")
-        self.labelPurchaseValue.textColor = Colors.getColor("blackorwhite")
         
         // Bittr fees
         self.cardBittrFees.backgroundColor = Colors.getColor("whiteorblue3")
+        self.labelGrossAmount.textColor = Colors.getColor("blackorwhite")
         self.labelTransferFee.textColor = Colors.getColor("blackorwhite")
         self.labelBittrFee.textColor = Colors.getColor("blackorwhite")
         self.labelSurcharge.textColor = Colors.getColor("blackorwhite")
+        self.labelNetAmount.textColor = Colors.getColor("blackorwhite")
+        self.labelExchangeRate.textColor = Colors.getColor("blackorwhite")
+        self.labelBittrCurrentValue.textColor = Colors.getColor("blackorwhite")
+        self.sumLine.backgroundColor = Colors.getColor("blackorwhite")
         
         // Note
         self.cardNote.backgroundColor = Colors.getColor("whiteorblue3")
@@ -90,5 +104,8 @@ extension TransactionViewController {
         // Add a note
         self.titleAddANote.textColor = Colors.getColor("blackorwhite")
         self.imageAddANote.tintColor = Colors.getColor("blackorwhite")
+        
+        // Bittr
+        self.bittrPayoutSubtitle.textColor = Colors.getColor("blackorwhite")
     }
 }

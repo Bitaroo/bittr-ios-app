@@ -67,8 +67,7 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
     // Transactions
     var visibleTransactions = [Transaction]()
     var newTransactions = [Transaction]()
-    var fetchedTransactions = [[String:String]]()
-    var bittrTransactions = NSMutableDictionary() // Key is the txID, Value is purchaseAmount and currency.
+    var bittrTransactions = [String:BittrTransaction]()
     var cachedLightningIds = [String]()
     var tappedTransaction = Transaction()
     
@@ -77,10 +76,12 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
     var didFetchConversion = false
     var couldNotFetchConversion = false
     
-    // Cove View Controller
+    // Other VCs
     var coreVC:CoreViewController?
     var moveVC:MoveViewController?
     var sendVC:SendViewController?
+    
+    // Pending variables
     var openMoveVCFromBackgroundNotification = false
     var isFromOnchainPayment = false
     var pendingOnchainAddress = ""
@@ -103,29 +104,6 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        // Corner radii
-        self.buyButtonView.layer.cornerRadius = 8
-        self.sendButtonView.layer.cornerRadius = 8
-        self.receiveButtonView.layer.cornerRadius = 8
-        self.headerView.layer.cornerRadius = 13
-        self.balanceCard.layer.cornerRadius = 13
-        self.balanceCardProfitView.layer.cornerRadius = 13
-        
-        // Button titles
-        self.profitButton.setTitle("", for: .normal)
-        self.buyButton.setTitle("", for: .normal)
-        self.sendButton.setTitle("", for: .normal)
-        self.receiveButton.setTitle("", for: .normal)
-        self.balanceCardButton.setTitle("", for: .normal)
-        self.headerViewButton.setTitle("", for: .normal)
-        self.currencyButton.setTitle("", for: .normal)
-        
-        // Balance card shadow
-        self.balanceCard.setShadow()
-        self.sendButtonView.setShadow()
-        self.receiveButtonView.setShadow()
-        self.buyButtonView.setShadow()
-        
         // Table view
         self.homeTableView.delegate = self
         self.homeTableView.dataSource = self
@@ -133,6 +111,7 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         // Check if dark mode is on.
         self.changeColors()
         self.setWords()
+        self.setBasicStyling()
         
         // Notification observers
         NotificationCenter.default.addObserver(self, selector: #selector(changeColors), name: NSNotification.Name(rawValue: "changecolors"), object: nil)
@@ -215,11 +194,7 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
             return
         }
         
-        if !Reachability.isConnectedToNetwork() {
-            // User not connected to internet.
-            self.showAlert(presentingController: self.coreVC!, title: Language.getWord(withID: "checkyourconnection"), message: Language.getWord(withID: "trytoconnect"), buttons: [Language.getWord(withID: "okay")], actions: nil)
-            return
-        }
+        guard self.coreVC!.checkInternetConnection() else { return }
         
         self.performSegue(withIdentifier: "HomeToSend", sender: self)
     }
@@ -232,11 +207,7 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
             return
         }
         
-        if !Reachability.isConnectedToNetwork() {
-            // User not connected to internet.
-            self.showAlert(presentingController: self.coreVC!, title: Language.getWord(withID: "checkyourconnection"), message: Language.getWord(withID: "trytoconnect"), buttons: [Language.getWord(withID: "okay")], actions: nil)
-            return
-        }
+        guard self.coreVC!.checkInternetConnection() else { return }
         
         self.performSegue(withIdentifier: "HomeToReceive", sender: self)
     }
@@ -304,8 +275,15 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
             }
         } else if segue.identifier == "HomeToTransaction" {
             if let transactionVC = segue.destination as? TransactionViewController {
-                transactionVC.tappedTransaction = self.tappedTransaction
+                
                 transactionVC.coreVC = self.coreVC
+                if let newBittrPayout = self.coreVC?.receivedBittrTransaction {
+                    transactionVC.showConfetti = true
+                    transactionVC.tappedTransaction = newBittrPayout
+                    self.coreVC!.receivedBittrTransaction = nil
+                } else {
+                    transactionVC.tappedTransaction = self.tappedTransaction
+                }
             }
         } else if segue.identifier == "HomeToProfit" {
             if let profitVC = segue.destination as? ProfitViewController {
@@ -321,38 +299,16 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         }
     }
     
-    func resetWallet() {
-        Log.info("Reset wallet.")
-        
-        self.visibleTransactions.removeAll()
-        self.newTransactions.removeAll()
-        self.calculatedProfit = 0
-        self.calculatedInvestments = 0
-        self.calculatedCurrentValue = 0
-        self.coreVC?.bittrWallet.satoshisOnchain = 0
-        self.coreVC?.bittrWallet.satoshisLightning = 0
-        
-        self.noTransactionsLabel.alpha = 0
-        self.balanceCardProfitView.alpha = 0
-        self.balanceCardGainLabel.alpha = 0
-        self.balanceLabel.alpha = 0
-        self.bitcoinSign.alpha = 0
-        self.conversionLabel.alpha = 0
-        self.homeTableView.reloadData()
-        
-        self.headerSpinner.startAnimating()
-        self.headerProblemImage.alpha = 0
-        self.couldNotFetchConversion = false
-        self.didFetchConversion = false
-        self.coreVC?.walletHasSynced = false
-        
-        if self.coreVC!.walletSync != nil {
-            self.coreVC!.walletSync!.stop()
-            self.coreVC!.walletSync = nil
-        }
-    }
-    
     func addLightningTransaction(thisTransaction:Transaction, paymentDetails:PaymentDetails?) {
+        
+        // Remove any duplicate transactions.
+        var didFindDuplicateTransaction = false
+        for (index, eachTransaction) in self.visibleTransactions.enumerated().reversed() {
+            if eachTransaction.id == thisTransaction.id {
+                didFindDuplicateTransaction = true
+                self.visibleTransactions.remove(at: index)
+            }
+        }
         
         // Add new transaction.
         self.visibleTransactions += [thisTransaction]
@@ -367,68 +323,18 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         self.homeTableView.reloadData()
         self.noTransactionsLabel.alpha = 0
         
-        // Update balance and transactions.
-        self.coreVC!.bittrWallet.satoshisLightning += (thisTransaction.received - thisTransaction.sent)
-        self.coreVC!.bittrWallet.lightningChannels = BitcoinManager.shared.listChannels()
-        
-        if paymentDetails != nil {
-            self.coreVC!.bittrWallet.allTransactions += [paymentDetails!]
-        }
-        
-        // Update balance label.
-        self.setTotalSats()
-        self.moveVC?.updateLabels()
-    }
-    
-    func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        
-        // Reload wallet when pulling down the view.
-        
-        if scrollView.contentOffset.y < -200, !self.didStartReset, !self.headerSpinner.isAnimating {
+        if !didFindDuplicateTransaction {
+            // Update balance and transactions.
+            self.coreVC!.bittrWallet.satoshisLightning += (thisTransaction.received - thisTransaction.sent)
+            self.coreVC!.bittrWallet.lightningChannels = BitcoinManager.shared.listChannels()
             
-            if !Reachability.isConnectedToNetwork() {
-                // User not connected to internet.
-                self.showAlert(presentingController: self.coreVC!, title: Language.getWord(withID: "checkyourconnection"), message: Language.getWord(withID: "trytoconnect"), buttons: [Language.getWord(withID: "okay")], actions: nil)
-                return
+            if paymentDetails != nil {
+                self.coreVC!.bittrWallet.allTransactions += [paymentDetails!]
             }
             
-            self.resetWallet()
-            self.didStartReset = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                // Perform reset.
-                Task {
-                    await self.coreVC!.startWallet()
-                }
-            }
-        }
-    }
-    
-    
-    func askForPushNotifications() {
-        
-        let current = UNUserNotificationCenter.current()
-        current.getNotificationSettings { (settings) in
-            
-            if settings.authorizationStatus == .notDetermined {
-                // User hasn't set their preference yet.
-                
-                current.delegate = self
-                current.requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
-                    
-                    Log.info("Permission granted: \(granted)")
-                    guard granted else {return}
-                    
-                    // Double check that the preference is now authorized.
-                    current.getNotificationSettings { (settings) in
-                        Log.info("Notification settings: \(settings)")
-                        guard settings.authorizationStatus == .authorized else {return}
-                        DispatchQueue.main.async {
-                            // Register for notifications.
-                            UIApplication.shared.registerForRemoteNotifications()
-                        }
-                    }
-                }
-            }
+            // Update balance label.
+            self.setTotalSats()
+            self.moveVC?.updateLabels()
         }
     }
     
@@ -464,78 +370,4 @@ class HomeViewController: UIViewController, UITableViewDelegate, UITableViewData
         self.performSegue(withIdentifier: "HomeToValue", sender: self)
     }
     
-}
-
-extension String {
-    
-    func addSpaces() -> String {
-        
-        var balanceValue = self
-        if balanceValue.fixDecimals().contains(Locale.current.decimalSeparator!) {
-            balanceValue = String(self.fixDecimals().split(separator: Locale.current.decimalSeparator!)[0])
-        }
-        
-        switch balanceValue.count {
-        case 4:
-            balanceValue = balanceValue[0] + " " + balanceValue[1..<4]
-        case 5:
-            balanceValue = balanceValue[0..<2] + " " + balanceValue[2..<5]
-        case 6:
-            balanceValue = balanceValue[0..<3] + " " + balanceValue[3..<6]
-        case 7:
-            balanceValue = balanceValue[0] + " " + balanceValue[1..<4] + " " + balanceValue[4..<7]
-        case 8:
-            balanceValue = balanceValue[0..<2] + " " + balanceValue[2..<5] + " " + balanceValue[5..<8]
-        case 9:
-            balanceValue = balanceValue[0..<3] + " " + balanceValue[3..<6] + " " + balanceValue[6..<9]
-        default:
-            balanceValue = balanceValue[0..<balanceValue.count]
-        }
-        
-        if self.fixDecimals().contains(Locale.current.decimalSeparator!) {
-            var decimals = String(self.fixDecimals().split(separator: Locale.current.decimalSeparator!)[1])
-            if decimals.count == 1 {
-                decimals += "0"
-            } else if decimals.count > 2 {
-                decimals = decimals[0..<2]
-            }
-            return (balanceValue + Locale.current.decimalSeparator! + decimals)
-        } else {
-            return balanceValue
-        }
-    }
-
-    var length: Int {
-        return count
-    }
-
-    subscript (i: Int) -> String {
-        return self[i ..< i + 1]
-    }
-
-    func substring(fromIndex: Int) -> String {
-        return self[min(fromIndex, length) ..< length]
-    }
-
-    func substring(toIndex: Int) -> String {
-        return self[0 ..< max(0, toIndex)]
-    }
-
-    subscript (r: Range<Int>) -> String {
-        let range = Range(uncheckedBounds: (lower: max(0, min(length, r.lowerBound)),
-                                            upper: min(length, max(0, r.upperBound))))
-        let start = index(startIndex, offsetBy: range.lowerBound)
-        let end = index(start, offsetBy: range.upperBound - range.lowerBound)
-        return String(self[start ..< end])
-    }
-}
-
-extension UIView {
-    
-    func setShadow() {
-        self.layer.shadowColor = UIColor.black.cgColor
-        self.layer.shadowOffset = CGSize(width: 0, height: 7)
-        self.layer.shadowRadius = 10.0
-        self.layer.shadowOpacity = 0.1
-    }
 }
