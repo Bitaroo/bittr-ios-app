@@ -123,6 +123,8 @@
 		05D5D0E72A66825000A1E771 /* BitcoinManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D5D0E62A66825000A1E771 /* BitcoinManager.swift */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
 		05D5D0EA2A66836300A1E771 /* LightningStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D5D0E92A66836300A1E771 /* LightningStorage.swift */; };
 		05D5D0EC2A66843B00A1E771 /* FileManager+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D5D0EB2A66843B00A1E771 /* FileManager+Extensions.swift */; };
+		06A1B0032A6FBE1F00265BE6 /* LDKGraphResync.c in Sources */ = {isa = PBXBuildFile; fileRef = 06A1B0012A6FBE1F00265BE6 /* LDKGraphResync.c */; };
+		06A1B0062A6FBE1F00265BE6 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 06A1B0052A6FBE1F00265BE6 /* libsqlite3.tbd */; };
 		05D80DFF2BA4170800E2F093 /* CodeScanner in Frameworks */ = {isa = PBXBuildFile; productRef = 05D80DFE2BA4170800E2F093 /* CodeScanner */; };
 		05D80E022BA4174E00E2F093 /* BitcoinDevKit in Frameworks */ = {isa = PBXBuildFile; productRef = 05D80E012BA4174E00E2F093 /* BitcoinDevKit */; };
 		05D80E082BA4203600E2F093 /* LightningDevKit in Frameworks */ = {isa = PBXBuildFile; productRef = 05D80E072BA4203600E2F093 /* LightningDevKit */; };
@@ -315,6 +317,9 @@
 		05D5D0E62A66825000A1E771 /* BitcoinManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitcoinManager.swift; sourceTree = "<group>"; };
 		05D5D0E92A66836300A1E771 /* LightningStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightningStorage.swift; sourceTree = "<group>"; };
 		05D5D0EB2A66843B00A1E771 /* FileManager+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FileManager+Extensions.swift"; sourceTree = "<group>"; };
+		06A1B0012A6FBE1F00265BE6 /* LDKGraphResync.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = LDKGraphResync.c; sourceTree = "<group>"; };
+		06A1B0022A6FBE1F00265BE6 /* LDKGraphResync.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LDKGraphResync.h; sourceTree = "<group>"; };
+		06A1B0052A6FBE1F00265BE6 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		05E299592A39CB3700FA0AEE /* IbanCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IbanCollectionViewCell.swift; sourceTree = "<group>"; };
 		05E305362F517F4E003DE7CF /* ReloadWallet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReloadWallet.swift; sourceTree = "<group>"; };
 		05E305382F5189D6003DE7CF /* UIView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIView.swift; sourceTree = "<group>"; };
@@ -378,6 +383,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0589280B2C00933F00DDB850 /* LDKNode in Frameworks */,
+				06A1B0062A6FBE1F00265BE6 /* libsqlite3.tbd in Frameworks */,
 				05D80E022BA4174E00E2F093 /* BitcoinDevKit in Frameworks */,
 				05D80E082BA4203600E2F093 /* LightningDevKit in Frameworks */,
 				05D80DFF2BA4170800E2F093 /* CodeScanner in Frameworks */,
@@ -738,6 +744,8 @@
 				379A8C5D2D81849D00C871C5 /* BitcoinMessage.swift */,
 				05D5D0E92A66836300A1E771 /* LightningStorage.swift */,
 				05D5D0EB2A66843B00A1E771 /* FileManager+Extensions.swift */,
+				06A1B0012A6FBE1F00265BE6 /* LDKGraphResync.c */,
+				06A1B0022A6FBE1F00265BE6 /* LDKGraphResync.h */,
 				05A965C12A6FBE1F00265BE6 /* MondayError.swift */,
 				05117AB42E979E3300A5E4E6 /* BDKErrors.swift */,
 			);
@@ -1142,6 +1150,7 @@
 				05C3C0B629CCBFED00C1E695 /* CoreViewController.swift in Sources */,
 				05A8BD7E2B7509BD002F0282 /* StartLightning.swift in Sources */,
 				05D5D0EA2A66836300A1E771 /* LightningStorage.swift in Sources */,
+				06A1B0032A6FBE1F00265BE6 /* LDKGraphResync.c in Sources */,
 				05622A692DB61E3B00D91066 /* AlertManager.swift in Sources */,
 				058B2FD42EE9B5A70010693D /* URIs.swift in Sources */,
 				05117AF32EAA2B2E00A5E4E6 /* Label.swift in Sources */,
@@ -1442,6 +1451,7 @@
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "bittr/bittr-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -1484,6 +1494,7 @@
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "bittr/bittr-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};

@@ -15,8 +15,8 @@ class DeviceViewController: UIViewController, UNUserNotificationCenterDelegate, 
     @IBOutlet weak var deviceTableView: UITableView!
     @IBOutlet weak var deviceTableViewHeight: NSLayoutConstraint!
     
-    // Table items
-    let deviceItems = [
+    // Table items (base list; dev-only rows appended in viewDidLoad)
+    var deviceItems: [[String: String]] = [
         ["id":"darkmode", "label":Language.getWord(withID: "darkmode"), "button":"", "icon":"moon.fill"],
         ["id":"language", "label":Language.getWord(withID: "language"), "button":"", "icon":"globe.europe.africa.fill"],
         ["id":"devicetoken", "label":Language.getWord(withID: "devicetoken"), "button":Language.getWord(withID: "fetch"), "icon":"iphone"],
@@ -41,6 +41,8 @@ class DeviceViewController: UIViewController, UNUserNotificationCenterDelegate, 
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        
+        deviceItems.append(["id":"forcegraphresync", "label":"Force LDK graph resync", "button":"Run", "icon":"arrow.clockwise"])
         
         // Table view
         self.deviceTableView.delegate = self
@@ -217,6 +219,42 @@ class DeviceViewController: UIViewController, UNUserNotificationCenterDelegate, 
     
     func showNotificationAlert() {
         self.showAlert(presentingController: self, title: Language.getWord(withID: "bittrnotification"), message: Language.getWord(withID: "bittrnotification2"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+    }
+    
+    /// Resets the stored RGS snapshot timestamp so the next LDK start does a full graph sync (fixes routing when graph is incomplete).
+    func forceGraphResync() {
+        let alert = UIAlertController(
+            title: "Force LDK graph resync",
+            message: "This clears the stored gossip sync timestamp. After you confirm, fully close and reopen the app so the node can do a full graph sync. Your channels are not affected.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Run", style: .default) { [weak self] _ in
+            guard let self else { return }
+            do {
+                if BitcoinManager.shared.ldkNode != nil {
+                    try BitcoinManager.shared.stop()
+                }
+                let ok = BitcoinManager.shared.forceRgsGraphResync()
+                BitcoinManager.shared.resetNodeState()
+                self.showAlert(
+                    presentingController: self,
+                    title: "Graph resync",
+                    message: ok ? "Done. Fully close and reopen the app to resync the Lightning graph." : "Reset failed. Check logs.",
+                    buttons: [Language.getWord(withID: "okay")],
+                    actions: nil
+                )
+            } catch {
+                self.showAlert(
+                    presentingController: self,
+                    title: "Error",
+                    message: "Could not stop node: \(error.localizedDescription)",
+                    buttons: [Language.getWord(withID: "okay")],
+                    actions: nil
+                )
+            }
+        })
+        present(alert, animated: true)
     }
     
     func checkChannels() {

@@ -121,15 +121,15 @@ class BitcoinManager {
             nodeBuilder.setChainSourceEsplora(serverUrl: EnvironmentConfig.EsploraURLs.testnet, config: esploraSyncConfig)
         }
         
-//        let logDirectory = storageManager.getDocumentsDirectory() + "/logs"
-//        try? FileManager.default.createDirectory(
-//                   atPath: logDirectory,
-//                   withIntermediateDirectories: true
-//               )
-//        
-//        let logPath = logDirectory + "/ruben.log"
-//        
-//        nodeBuilder.setFilesystemLogger(logFilePath: logPath, maxLogLevel: LDKNode.LogLevel.trace)
+        let logDirectory = storageManager.getDocumentsDirectory() + "/logs"
+        try? FileManager.default.createDirectory(
+                   atPath: logDirectory,
+                   withIntermediateDirectories: true
+               )
+        
+        let logPath = logDirectory + "/ruben.log"
+        
+        nodeBuilder.setFilesystemLogger(logFilePath: logPath, maxLogLevel: LDKNode.LogLevel.gossip)
 
         
         let newLdkNode: Node
@@ -538,6 +538,26 @@ class BitcoinManager {
     
     func deleteDocuments() throws {
         try FileManager.default.deleteAllContentsInDocumentsDirectory()
+    }
+    
+    /// Deletes the stored RGS snapshot timestamp from LDK Node's persistence so that on next
+    /// start the node will do a full Rapid Gossip Sync (graph resync). Use when routing fails
+    /// due to an incomplete graph (e.g. LDK Node issue #615).
+    /// - Important: Call only when the LDK node is stopped (e.g. after `stop()`). Then restart the node.
+    /// - Returns: `true` if the node_metrics row was deleted (or was already missing), `false` on error.
+    func forceRgsGraphResync() -> Bool {
+        let dbPath = (storageManager.getDocumentsDirectory() as NSString).appendingPathComponent("ldk_data.sqlite")
+        guard FileManager.default.fileExists(atPath: dbPath) else {
+            Log.info("forceRgsGraphResync: ldk_data.sqlite not found, nothing to reset.")
+            return true
+        }
+        let result = dbPath.withCString { delete_ldk_node_metrics($0) }
+        if result == 0 {
+            Log.info("forceRgsGraphResync: deleted node_metrics; next LDK start will full RGS sync.")
+            return true
+        }
+        Log.info("forceRgsGraphResync: failed with sqlite result \(result).")
+        return false
     }
     
     func resetNodeState() {

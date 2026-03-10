@@ -68,6 +68,8 @@ class DeviceTableViewCell: UITableViewCell {
         case "pendingpayouts":
             self.deviceVC?.tappedCell = self
             self.deviceVC?.checkPendingPayout()
+        case "forcegraphresync":
+            self.deviceVC?.forceGraphResync()
         default: return
         }
     }
