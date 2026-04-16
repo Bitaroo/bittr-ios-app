@@ -29,6 +29,9 @@ class BitcoinManager {
     var xpub = ""
     var coreVC:CoreViewController?
     
+    // Event listener
+    private var eventListener: Task<Void, Never>?
+    
     // Shared
     class var shared: BitcoinManager {
         struct Singleton {
@@ -39,6 +42,10 @@ class BitcoinManager {
     
     init(network: LDKNode.Network) {
         self.network = network
+    }
+    
+    deinit {
+        self.cancelEventListener()
     }
     
     func startLDK(completion: @escaping (Bool) -> Void) {
@@ -64,7 +71,7 @@ class BitcoinManager {
             anchorChannelsConfig: AnchorChannelsConfig(
                 trustedPeersNoReserve: [ PublicKey(EnvironmentConfig.lightningNodeId) ],
                 perChannelReserveSats: UInt64(1000)),
-            routeParameters: nil
+            routeParameters: Self.defaultNodeRouteParametersConfig()
         )
         
         // Set mnemonic string.
@@ -308,6 +315,7 @@ class BitcoinManager {
     }
     
     func stop() throws {
+        self.cancelEventListener()
         if let actualLdkNode = ldkNode {
             try actualLdkNode.stop()
         }
@@ -386,13 +394,6 @@ class BitcoinManager {
             
             // Light sync BDK.
             _ = self.lightSyncBdkWallet()
-            
-            // Sync LDKNode.
-            do {
-                _ = try self.syncWallets()
-            } catch {
-                self.handleError(error: error, row: 660)
-            }
             
             // Check if any changes have been found.
             if self.coreVC!.bittrWallet.satoshisOnchain != Int(self.ldkNode!.listBalances().totalOnchainBalanceSats) || self.coreVC!.bittrWallet.allTransactions.count != self.listPayments().count {
@@ -489,13 +490,46 @@ class BitcoinManager {
     }
     
     func sendPayment(invoice: Bolt11Invoice) async throws -> PaymentHash {
-        let paymentHash = try self.ldkNode!.bolt11Payment().send(invoice: invoice, routeParameters: nil)
+        let amountMsat = invoice.amountMilliSatoshis() ?? 0
+        let routeConfig = Self.bolt11RouteParametersConfig(amountMsat: amountMsat)
+        Log.info("bolt11 send: amountMsat=\(amountMsat), maxTotalRoutingFeeMsat=\(routeConfig.maxTotalRoutingFeeMsat ?? 0)")
+        let paymentHash = try self.ldkNode!.bolt11Payment().send(invoice: invoice, routeParameters: routeConfig)
         return paymentHash
     }
     
     func sendZeroAmountPayment(invoice: Bolt11Invoice, amount:Int) async throws -> PaymentHash {
-        let paymentHash = try self.ldkNode!.bolt11Payment().sendUsingAmount(invoice: invoice, amountMsat: UInt64(amount*1000), routeParameters: nil)
+        let amountMsat = UInt64(amount * 1000)
+        let routeConfig = Self.bolt11RouteParametersConfig(amountMsat: amountMsat)
+        Log.info("bolt11 sendUsingAmount: amountMsat=\(amountMsat), maxTotalRoutingFeeMsat=\(routeConfig.maxTotalRoutingFeeMsat ?? 0)")
+        let paymentHash = try self.ldkNode!.bolt11Payment().sendUsingAmount(invoice: invoice, amountMsat: amountMsat, routeParameters: routeConfig)
         return paymentHash
+    }
+    
+    /// Default routing fee budget for the node (ldk-node `Config.route_parameters`).
+    /// LDK’s built-in default is very tight (~500 ppm total), which breaks multi-hop paths where
+    /// each edge can advertise ~1500 ppm — the total budget must cover the *sum* of hop fees.
+    private static func defaultNodeRouteParametersConfig() -> RouteParametersConfig {
+        RouteParametersConfig(
+            maxTotalRoutingFeeMsat: 10_000_000,
+            maxTotalCltvExpiryDelta: 1000,
+            maxPathCount: 10,
+            maxChannelSaturationPowerOfHalf: 2
+        )
+    }
+    
+    /// Per-payment routing fee cap (ldk-node `Bolt11Payment.send` / `sendUsingAmount`).
+    private static func bolt11RouteParametersConfig(amountMsat: UInt64) -> RouteParametersConfig {
+        // ~2% of payment (20000 ppm) with a 2M msat floor — enough for several 1500 ppm hops.
+        let ppm: UInt64 = 20_000
+        let (product, overflow) = amountMsat.multipliedReportingOverflow(by: ppm)
+        let ppmFee = overflow ? UInt64.max : product / 1_000_000
+        let maxFeeCap = max(2_000_000, ppmFee)
+        return RouteParametersConfig(
+            maxTotalRoutingFeeMsat: maxFeeCap,
+            maxTotalCltvExpiryDelta: 1000,
+            maxPathCount: 10,
+            maxChannelSaturationPowerOfHalf: 2
+        )
     }
     
     func getNewOnchainAddress() -> String? {
@@ -546,18 +580,93 @@ class BitcoinManager {
     /// - Important: Call only when the LDK node is stopped (e.g. after `stop()`). Then restart the node.
     /// - Returns: `true` if the node_metrics row was deleted (or was already missing), `false` on error.
     func forceRgsGraphResync() -> Bool {
-        let dbPath = (storageManager.getDocumentsDirectory() as NSString).appendingPathComponent("ldk_data.sqlite")
-        guard FileManager.default.fileExists(atPath: dbPath) else {
-            Log.info("forceRgsGraphResync: ldk_data.sqlite not found, nothing to reset.")
+        var candidatePaths = [String]()
+        if let exactPath = locateLDKDatabasePath() {
+            candidatePaths.append(exactPath)
+        }
+        candidatePaths.append(contentsOf: locateLikelyLDKSQLitePaths())
+        candidatePaths = Array(Set(candidatePaths)).sorted()
+        
+        if candidatePaths.isEmpty {
+            Log.info("forceRgsGraphResync: no SQLite candidates found in Documents/Application Support, nothing to reset.")
             return true
         }
-        let result = dbPath.withCString { delete_ldk_node_metrics($0) }
-        if result == 0 {
-            Log.info("forceRgsGraphResync: deleted node_metrics; next LDK start will full RGS sync.")
-            return true
+        Log.info("forceRgsGraphResync: trying \(candidatePaths.count) SQLite candidate(s): \(candidatePaths.joined(separator: ", "))")
+        
+        var attempted = 0
+        for path in candidatePaths {
+            attempted += 1
+            let result = path.withCString { delete_ldk_node_metrics($0) }
+            if result == 0 {
+                Log.info("forceRgsGraphResync: deleted node_metrics in \(path); next LDK start will full RGS sync.")
+                return true
+            }
         }
-        Log.info("forceRgsGraphResync: failed with sqlite result \(result).")
+        
+        Log.info("forceRgsGraphResync: tried \(attempted) SQLite file(s), but none contained writable ldk_data.node_metrics.")
         return false
+    }
+    
+    private func locateLDKDatabasePath() -> String? {
+        let documentsPath = storageManager.getDocumentsDirectory()
+        let defaultPaths = [
+            (documentsPath as NSString).appendingPathComponent("ldk_data.sqlite"),
+            (documentsPath as NSString).appendingPathComponent("ldk_node_data.sqlite")
+        ]
+        
+        for path in defaultPaths where FileManager.default.fileExists(atPath: path) {
+            return path
+        }
+        
+        guard let enumerator = FileManager.default.enumerator(
+            at: URL(fileURLWithPath: documentsPath),
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return nil
+        }
+        
+        for case let fileURL as URL in enumerator {
+            let name = fileURL.lastPathComponent.lowercased()
+            guard name == "ldk_data.sqlite" || name == "ldk_node_data.sqlite" else { continue }
+            if (try? fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true {
+                return fileURL.path
+            }
+        }
+        
+        return nil
+    }
+    
+    private func locateLikelyLDKSQLitePaths() -> [String] {
+        var roots = [URL(fileURLWithPath: storageManager.getDocumentsDirectory())]
+        
+        if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            roots.append(appSupport)
+        }
+        
+        var foundPaths = [String]()
+        
+        for root in roots {
+            guard let enumerator = FileManager.default.enumerator(
+                at: root,
+                includingPropertiesForKeys: [.isRegularFileKey],
+                options: [.skipsHiddenFiles]
+            ) else { continue }
+            
+            for case let fileURL as URL in enumerator {
+                let filename = fileURL.lastPathComponent.lowercased()
+                let ext = fileURL.pathExtension.lowercased()
+                let isSQLiteLike = ext == "sqlite" || ext == "db"
+                let isLDKLike = filename.contains("ldk") || fileURL.path.lowercased().contains("/lightning/")
+                
+                guard isSQLiteLike && isLDKLike else { continue }
+                guard (try? fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
+                
+                foundPaths.append(fileURL.path)
+            }
+        }
+        
+        return foundPaths
     }
     
     func resetNodeState() {
@@ -565,6 +674,7 @@ class BitcoinManager {
         
         // Clear node reference
         self.ldkNode = nil
+        self.cancelEventListener()
         
         // Clear wallet reference
         self.bdkWallet = nil
@@ -582,23 +692,26 @@ class BitcoinManager {
     }
     
     func listenForEvents() {
-        
-        DispatchQueue.global(qos: .background).async {
-            let event = self.ldkNode!.waitNextEvent()
-            self.coreVC?.ldkEventReceived(event: event)
+    
+        self.eventListener?.cancel()
+        self.eventListener = Task { [weak self] in
+            guard let self else { return }
             
-            do {
-                try self.ldkNode!.eventHandled()
-            } catch {
-                Log.info("Error: \(error.localizedDescription)")
-                DispatchQueue.main.async {
-                    SentrySDK.capture(error: error) { scope in
-                        scope.setExtra(value: "BitcoinManager row 564", key: "context")
-                    }
+            while !Task.isCancelled {
+                let event = await self.ldkNode!.nextEventAsync()
+                if Task.isCancelled { break }
+                await MainActor.run {
+                    self.coreVC?.ldkEventReceived(event: event)
                 }
+                
+                try? self.ldkNode!.eventHandled()
             }
-            self.listenForEvents()
         }
+    }
+    
+    func cancelEventListener() {
+        self.eventListener?.cancel()
+        self.eventListener = nil
     }
     
     func closeChannel(userChannelId: ChannelId, counterPartyNodeId:PublicKey) throws {
@@ -728,3 +841,4 @@ extension String {
         return hash.map { String(format: "%02x", $0) }.joined()
     }
 }
+

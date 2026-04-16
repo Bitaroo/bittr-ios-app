@@ -21,6 +21,7 @@ class CacheManager: NSObject {
         defaults.removeObject(forKey: EnvironmentConfig.cacheKey(for: "lastaddress"))
         defaults.removeObject(forKey: EnvironmentConfig.cacheKey(for: "lightning"))
         defaults.removeObject(forKey: EnvironmentConfig.cacheKey(for: "bittraddress"))
+        defaults.removeObject(forKey: EnvironmentConfig.cacheKey(for: "onchainaddresses"))
         self.resetFailedPinAttempts()
     }
     
@@ -184,10 +185,9 @@ class CacheManager: NSObject {
     // MARK: - Images cache
     
     static func storeImageInCache(key:String, data:Data) {
+        self.cleanupLegacyImageCacheIfNeeded()
         
-        // Get the documents directory
-        let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let fileURL = documentsPath.appendingPathComponent("images/" + key)
+        let fileURL = self.imageCacheURL(for: key)
         
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: nil)
@@ -227,19 +227,78 @@ class CacheManager: NSObject {
     }
     
     static func getImage(key:String) -> Data? {
+        self.cleanupLegacyImageCacheIfNeeded()
         
         do {
-            // Get the documents directory
-            let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            let fileURL = documentsPath.appendingPathComponent("images/" + key)
+            let fileURL = self.imageCacheURL(for: key)
             
             // Read the JSON data from file
             let imageData = try Data(contentsOf: fileURL)
             
             return imageData
         } catch {
+            // Fallback: old app versions used raw URL strings as path segments.
+            // If a legacy file exists, migrate it to the new safe flat filename.
+            let legacyURL = self.legacyImageCacheURL(for: key)
+            if FileManager.default.fileExists(atPath: legacyURL.path),
+               let imageData = try? Data(contentsOf: legacyURL) {
+                self.storeImageInCache(key: key, data: imageData)
+                try? FileManager.default.removeItem(at: legacyURL)
+                return imageData
+            }
+            
             Log.info("Image not found in cache. \(error.localizedDescription)")
             return nil
+        }
+    }
+    
+    private static func imageCacheURL(for key: String) -> URL {
+        let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let imagesDirectory = documentsPath.appendingPathComponent("images", isDirectory: true)
+        return imagesDirectory.appendingPathComponent(self.safeImageFilename(from: key), isDirectory: false)
+    }
+    
+    private static func legacyImageCacheURL(for key: String) -> URL {
+        let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return documentsPath.appendingPathComponent("images/" + key)
+    }
+    
+    private static func safeImageFilename(from key: String) -> String {
+        let urlFilename = URL(string: key)?.lastPathComponent
+        let rawFilename = (urlFilename?.isEmpty == false ? urlFilename! : key)
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "._-"))
+        let sanitized = rawFilename.unicodeScalars.map { allowed.contains($0) ? Character($0) : "_" }
+        let flattened = String(sanitized)
+        return flattened.isEmpty ? "cached_image.bin" : flattened
+    }
+    
+    static func cleanupLegacyImageCacheIfNeeded() {
+        let documentsPath = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let imagesDirectory = documentsPath.appendingPathComponent("images", isDirectory: true)
+        
+        guard let contents = try? FileManager.default.contentsOfDirectory(
+            at: imagesDirectory,
+            includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
+            options: []
+        ) else {
+            return
+        }
+        
+        var shouldRebuildImagesFolder = false
+        for itemURL in contents {
+            let values = try? itemURL.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            if values?.isDirectory == true || values?.isSymbolicLink == true {
+                shouldRebuildImagesFolder = true
+                break
+            }
+        }
+        
+        if shouldRebuildImagesFolder {
+            // Legacy cache layout used URL strings as nested path segments.
+            // Rebuild the images folder to guarantee only flat files remain.
+            try? FileManager.default.removeItem(at: imagesDirectory)
+            try? FileManager.default.createDirectory(at: imagesDirectory, withIntermediateDirectories: true, attributes: nil)
+            Log.info("Rebuilt legacy images cache directory.")
         }
     }
     
@@ -1084,76 +1143,10 @@ class CacheManager: NSObject {
     
     // MARK: - Swaps
     
-    static func swapToDictionary(_ thisSwap:Swap) -> NSDictionary {
-        
-        var onchainToLightning = true
-        if thisSwap.swapDirection == .lightningToOnchain { onchainToLightning = false }
-        let swapDictionary:NSMutableDictionary = ["dateID":thisSwap.dateID, "onchainToLightning":onchainToLightning, "satoshisAmount":thisSwap.satoshisAmount]
-        if thisSwap.createdInvoice != nil {
-            swapDictionary.setValue(thisSwap.createdInvoice!, forKey: "createdInvoice")
-        }
-        if thisSwap.privateKey != nil {
-            swapDictionary.setValue(thisSwap.privateKey!, forKey: "privateKey")
-        }
-        if thisSwap.boltzID != nil {
-            swapDictionary.setValue(thisSwap.boltzID!, forKey: "boltzID")
-        }
-        if thisSwap.boltzOnchainAddress != nil {
-            swapDictionary.setValue(thisSwap.boltzOnchainAddress!, forKey: "boltzOnchainAddress")
-        }
-        if thisSwap.boltzExpectedAmount != nil {
-            swapDictionary.setValue(thisSwap.boltzExpectedAmount!, forKey: "boltzExpectedAmount")
-        }
-        if thisSwap.onchainFees != nil {
-            swapDictionary.setValue(thisSwap.onchainFees!, forKey: "onchainFees")
-        }
-        if thisSwap.lightningFees != nil {
-            swapDictionary.setValue(thisSwap.lightningFees!, forKey: "lightningFees")
-        }
-        if thisSwap.feeHigh != nil {
-            swapDictionary.setValue(thisSwap.feeHigh!, forKey: "feeHigh")
-        }
-        if thisSwap.claimTransactionFee != nil {
-            swapDictionary.setValue(thisSwap.claimTransactionFee!, forKey: "claimTransactionFee")
-        }
-        if thisSwap.sentOnchainTransactionID != nil {
-            swapDictionary.setValue(thisSwap.sentOnchainTransactionID!, forKey: "sentOnchainTransactionID")
-        }
-        if thisSwap.boltzOnchainAddress != nil {
-            swapDictionary.setValue(thisSwap.boltzOnchainAddress!, forKey: "boltzOnchainAddress")
-        }
-        if thisSwap.refundPublicKey != nil {
-            swapDictionary.setValue(thisSwap.refundPublicKey!, forKey: "refundPublicKey")
-        }
-        if thisSwap.claimLeafOutput != nil {
-            swapDictionary.setValue(thisSwap.claimLeafOutput!, forKey: "claimLeafOutput")
-        }
-        if thisSwap.refundLeafOutput != nil {
-            swapDictionary.setValue(thisSwap.refundLeafOutput!, forKey: "refundLeafOutput")
-        }
-        if thisSwap.claimPublicKey != nil {
-            swapDictionary.setValue(thisSwap.claimPublicKey!, forKey: "claimPublicKey")
-        }
-        if thisSwap.preimage != nil {
-            swapDictionary.setValue(thisSwap.preimage!, forKey: "preimage")
-        }
-        if thisSwap.destinationAddress != nil {
-            swapDictionary.setValue(thisSwap.destinationAddress!, forKey: "destinationAddress")
-        }
-        if thisSwap.boltzInvoice != nil {
-            swapDictionary.setValue(thisSwap.boltzInvoice!, forKey: "boltzInvoice")
-        }
-        if thisSwap.lockupTx != nil {
-            swapDictionary.setValue(thisSwap.lockupTx!, forKey: "lockupTx")
-        }
-        
-        return swapDictionary
-    }
-    
     static func saveLatestSwap(_ latestSwap:Swap?) {
         
         if latestSwap != nil {
-            let swapDictionary = CacheManager.swapToDictionary(latestSwap!)
+            let swapDictionary = latestSwap!.toDictionary()
             UserDefaults.standard.set(swapDictionary, forKey: "ongoingswap")
         } else {
             if let storedSwap = UserDefaults.standard.value(forKey: "ongoingswap") as? NSDictionary {
@@ -1162,86 +1155,9 @@ class CacheManager: NSObject {
         }
     }
     
-    static func dictionaryToSwap(_ dictionary:NSDictionary) -> Swap {
-        
-        let thisSwap = Swap()
-        if let dateID = dictionary["dateID"] as? String {
-            thisSwap.dateID = dateID
-        }
-        if let onchainToLightning = dictionary["onchainToLightning"] as? Bool {
-            thisSwap.swapDirection = .onchainToLightning
-            if !onchainToLightning {
-                thisSwap.swapDirection = .lightningToOnchain
-            }
-        }
-        if let satoshisAmount = dictionary["satoshisAmount"] as? Int {
-            thisSwap.satoshisAmount = satoshisAmount
-        }
-        if let createdInvoice = dictionary["createdInvoice"] as? String {
-            thisSwap.createdInvoice = createdInvoice
-        }
-        if let privateKey = dictionary["privateKey"] as? String {
-            thisSwap.privateKey = privateKey
-        }
-        if let boltzID = dictionary["boltzID"] as? String {
-            thisSwap.boltzID = boltzID
-        }
-        if let boltzOnchainAddress = dictionary["boltzOnchainAddress"] as? String {
-            thisSwap.boltzOnchainAddress = boltzOnchainAddress
-        }
-        if let boltzExpectedAmount = dictionary["boltzExpectedAmount"] as? Int {
-            thisSwap.boltzExpectedAmount = boltzExpectedAmount
-        }
-        if let onchainFees = dictionary["onchainFees"] as? Int {
-            thisSwap.onchainFees = onchainFees
-        }
-        if let lightningFees = dictionary["lightningFees"] as? Int {
-            thisSwap.lightningFees = lightningFees
-        }
-        if let feeHigh = dictionary["feeHigh"] as? Float {
-            thisSwap.feeHigh = feeHigh
-        }
-        if let claimTransactionFee = dictionary["claimTransactionFee"] as? Int {
-            thisSwap.claimTransactionFee = claimTransactionFee
-        }
-        if let sentOnchainTransactionID = dictionary["sentOnchainTransactionID"] as? String {
-            thisSwap.sentOnchainTransactionID = sentOnchainTransactionID
-        }
-        if let boltzOnchainAddress = dictionary["boltzOnchainAddress"] as? String {
-            thisSwap.boltzOnchainAddress = boltzOnchainAddress
-        }
-        if let refundPublicKey = dictionary["refundPublicKey"] as? String {
-            thisSwap.refundPublicKey = refundPublicKey
-        }
-        if let claimLeafOutput = dictionary["claimLeafOutput"] as? String {
-            thisSwap.claimLeafOutput = claimLeafOutput
-        }
-        if let refundLeafOutput = dictionary["refundLeafOutput"] as? String {
-            thisSwap.refundLeafOutput = refundLeafOutput
-        }
-        if let claimPublicKey = dictionary["claimPublicKey"] as? String {
-            thisSwap.claimPublicKey = claimPublicKey
-        }
-        if let preimage = dictionary["preimage"] as? String {
-            thisSwap.preimage = preimage
-        }
-        if let destinationAddress = dictionary["destinationAddress"] as? String {
-            thisSwap.destinationAddress = destinationAddress
-        }
-        if let boltzInvoice = dictionary["boltzInvoice"] as? String {
-            thisSwap.boltzInvoice = boltzInvoice
-        }
-        if let lockupTx = dictionary["lockupTx"] as? String {
-            thisSwap.lockupTx = lockupTx
-        }
-        return thisSwap
-    }
-    
     static func getLatestSwap() -> Swap? {
         if let storedSwap = UserDefaults.standard.value(forKey: "ongoingswap") as? NSDictionary {
-            
-            let thisSwap = self.dictionaryToSwap(storedSwap)
-            
+            let thisSwap = storedSwap.toSwap()
             return thisSwap
         } else {
             return nil
@@ -1313,20 +1229,25 @@ class CacheManager: NSObject {
         }
     }
     
-    // MARK: - Bittr address
+    // MARK: - Onchain addresses
     
-    static func storeBittrAddress(_ address:String) {
+    static func getOnchainAddresses() -> [OnchainAddress] {
         
-        UserDefaults.standard.set(address, forKey: "bittraddress")
+        if let cachedOnchainAddresses = UserDefaults.standard.value(forKey: EnvironmentConfig.cacheKey(for: "onchainaddresses")) as? [NSDictionary] {
+            
+            var addresses = cachedOnchainAddresses.toAddresses()
+            addresses.sort { address1, address2 in
+                address1.addressIndex < address2.addressIndex
+            }
+            return addresses
+        } else {
+            return [OnchainAddress]()
+        }
     }
     
-    static func getBittrAddress() -> String? {
+    static func storeOnchainAddresses(_ theseAddresses:[OnchainAddress]) {
         
-        if let bittrAddress = UserDefaults.standard.value(forKey: "bittraddress") as? String {
-            return bittrAddress
-        } else {
-            return nil
-        }
+        UserDefaults.standard.set(theseAddresses.toDict(), forKey: EnvironmentConfig.cacheKey(for: "onchainaddresses"))
     }
     
 }

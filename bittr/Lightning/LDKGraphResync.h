@@ -16,12 +16,10 @@
 extern "C" {
 #endif
 
-/// Deletes the `node_metrics` row from the LDK Node SQLite DB at the given path.
-/// LDK Node stores this under table "ldk_data" with primary_namespace="",
-/// secondary_namespace="", key="node_metrics". Removing it resets
-/// latest_rgs_snapshot_timestamp so the next startup does a full RGS sync.
+/// Deletes RGS/node metric persistence rows from the LDK Node SQLite DB at the
+/// given path. Supports both older and newer table/key naming variants.
 ///
-/// @param db_path Null-terminated path to ldk_data.sqlite (e.g. Documents/ldk_data.sqlite)
+/// @param db_path Null-terminated path to the node SQLite DB
 /// @return 0 on success, non-zero on error (e.g. file not found, SQL error)
 int delete_ldk_node_metrics(const char *db_path);
 

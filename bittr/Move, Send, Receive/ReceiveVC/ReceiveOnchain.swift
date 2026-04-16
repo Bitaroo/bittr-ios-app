@@ -22,133 +22,219 @@ extension UIViewController {
             return nil
         }
     }
+    
+    func getNewOnchainAddress() -> String? {
+        if let newAddress = BitcoinManager.shared.getNewOnchainAddress() {
+            return newAddress
+        } else {
+            return nil
+        }
+    }
 }
 
-extension ReceiveViewController {
+extension [OnchainAddress] {
     
-    @objc func confirmOnchainAddress() {
-        self.hideAlert()
-        self.didDoublecheckLastUsedAddress = true
-        self.getNewAddress(resetAddress: true)
-    }
-    
-    @objc func confirmUnusedOnchainAddress() {
-        self.hideAlert()
-        self.getNewAddress(resetAddress: false)
-    }
-    
-    func getNewAddress(resetAddress:Bool) {
+    func getNextUnusedAddress() -> String? {
+        guard self.count != 0 else { return nil }
         
-        Task {
-            var invoiceToDisplay:String?
-            var onchainAddressToDisplay:String?
-            var amountInBTC:CGFloat = 0
-            let enteredDescription = (self.bothDescriptionTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
-            
-            if self.bothAmountTextField.text != nil, self.bothAmountTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines) != "" {
-                // An amount has been entered. Create a regular invoice.
-                
-                // Convert selected currency to bitcoin.
-                if self.selectedCurrency == .satoshis {
-                    amountInBTC = (Int(self.bothAmountTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0).inBTC()
-                } else if self.selectedCurrency == .bitcoin {
-                    amountInBTC = self.bothAmountTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines).toNumber()
-                } else if self.selectedCurrency == .currency {
-                    let fiatAmount = self.bothAmountTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines).toNumber()
-                    let bitcoinValue = self.getCorrectBitcoinValue(coreVC: self.coreVC!)
-                    let btcAmount = fiatAmount / bitcoinValue.currentValue
-                    
-                    // Safety check for invalid values
-                    guard btcAmount.isFinite && !btcAmount.isNaN && bitcoinValue.currentValue > 0 else {
-                        Log.info("84 Invalid values.")
-                        print("⚠️ Warning: Invalid values - fiatAmount: \(fiatAmount), bitcoinValue: \(bitcoinValue.currentValue), btcAmount: \(btcAmount)")
-                        return
-                    }
-                    
-                    amountInBTC = btcAmount
-                }
-                
-                // Convert bitcoin amount to Msats.
-                let amountInMsat = amountInBTC.inSatoshis() * 1_000
-                invoiceToDisplay = await self.getRegularInvoice(amountMsat: UInt64(amountInMsat), description: enteredDescription, expirySecs: 3600)
-            } else {
-                // No amount has been entered. Create a zero invoice.
-                invoiceToDisplay = await self.getZeroInvoice(enteredDescription: enteredDescription)
-            }
-                
-            if !resetAddress {
-                // Show cached onchain address.
-                if let cachedOnchainAddress = self.getCachedOnchainAddress() {
-                    onchainAddressToDisplay = cachedOnchainAddress
-                } else if let newOnchainAddress = BitcoinManager.shared.getNewOnchainAddress() {
-                    CacheManager.storeLastAddress(newAddress: newOnchainAddress)
-                    onchainAddressToDisplay = newOnchainAddress
-                }
-            } else {
-                // Show new onchain address.
-                if self.didDoublecheckLastUsedAddress {
-                    self.didDoublecheckLastUsedAddress = false
-                    if let newOnchainAddress = BitcoinManager.shared.getNewOnchainAddress() {
-                        CacheManager.storeLastAddress(newAddress: newOnchainAddress)
-                        onchainAddressToDisplay = newOnchainAddress
-                    }
+        // Check the index of the current cached address.
+        let cachedAddress = CacheManager.getLastAddress() ?? nil
+        
+        var resultHasBeenFound = false
+        var checkIndex = self.count - 1
+        
+        while !resultHasBeenFound {
+            if (self[checkIndex].onchainAddress == cachedAddress) || self[checkIndex].hasBeenUsedByBittr {
+                // This is the current address, or this address has been used.
+                // Return the next unused address.
+                if (checkIndex + 1) < self.count {
+                    CacheManager.storeLastAddress(newAddress: self[checkIndex+1].onchainAddress)
+                    resultHasBeenFound = true
+                    return self[checkIndex+1].onchainAddress
                 } else {
-                    // First doublecheck whether the user really intends to reveal a new address.
-                    self.showAlert(presentingController: self, title: Language.getWord(withID: "newaddress"), message: Language.getWord(withID: "newaddress2"), buttons: [Language.getWord(withID: "cancel"), Language.getWord(withID: "confirm")], actions: [#selector(self.confirmUnusedOnchainAddress), #selector(self.confirmOnchainAddress)])
-                    return
+                    resultHasBeenFound = true
+                    return nil
                 }
-            }
-            
-            if onchainAddressToDisplay != nil, invoiceToDisplay != nil {
-                
-                DispatchQueue.main.async {
-                    // Address labels
-                    self.addressLabel.text = onchainAddressToDisplay!
-                    self.lnInvoiceLabel.text = invoiceToDisplay!
-                    var amountText = ""
-                    var labelText = ""
-                    if amountInBTC != 0 {
-                        let formatter = NumberFormatter()
-                        formatter.numberStyle = .decimal
-                        formatter.minimumFractionDigits = 0
-                        formatter.maximumFractionDigits = 8
-                        formatter.usesGroupingSeparator = false
-                        amountText = "?amount=\(formatter.string(from: amountInBTC as NSNumber)!)".replacingOccurrences(of: ",", with: ".")
-                    }
-                    if enteredDescription != "" {
-                        labelText = "&label=\(enteredDescription)"
-                    }
-                    self.bothAddressLabel.text = "bitcoin:\(onchainAddressToDisplay!)\(amountText)\(labelText)&lightning=\(invoiceToDisplay!)"
-                    
-                    // Copy images
-                    self.addressCopy.alpha = 1
-                    self.bothAddressCopy.alpha = 1
-                    self.lnInvoiceCopy.alpha = 1
-                    
-                    // QR code images
-                    self.qrCodeImage.image = self.generateQRCode(from: "bitcoin:\(onchainAddressToDisplay!)\(amountText)")
-                    self.qrCodeImage.layer.magnificationFilter = .nearest
-                    self.qrCodeImage.alpha = 1
-                    self.bothQrCodeImage.image = self.generateQRCode(from: "bitcoin:\(onchainAddressToDisplay!)\(amountText)\(labelText)&lightning=\(invoiceToDisplay!)")
-                    self.bothQrCodeImage.layer.magnificationFilter = .nearest
-                    self.bothQrCodeImage.alpha = 1
-                    self.lnQRImage.image = self.generateQRCode(from: "lightning:" + invoiceToDisplay!)
-                    self.lnQRImage.layer.magnificationFilter = .nearest
-                    self.lnQRImage.alpha = 1
-                    
-                    // Logo views
-                    self.qrCodeLogoView.alpha = 1
-                    self.bothQrCodeLogoView.alpha = 1
-                    self.lnQRCodeLogoView.alpha = 1
-                    
-                    // Spinners
-                    self.addressSpinner.stopAnimating()
-                    self.qrCodeSpinner.stopAnimating()
-                    self.bothQrCodeSpinner.stopAnimating()
-                }
+            } else {
+                // Address hasn't been used.
+                checkIndex -= 1
             }
         }
     }
+}
+
+extension CoreViewController {
     
+    func manageOnchainAddresses() {
+        
+        if CacheManager.getOnchainAddresses().count == 0 {
+            Log.info("Onchain addresses need to be cached.")
+            self.revealOnchainAddresses()
+        } else {
+            Log.info("Onchain addresses have been found in cache.")
+            self.bittrWallet.onchainAddresses = CacheManager.getOnchainAddresses()
+            Task { await self.checkOnchainAddressesWithBittr() }
+        }
+    }
     
+    func revealOnchainAddresses() {
+        Log.info("Reveal onchain addresses.")
+        
+        guard let lastRevealedOnchainAddress = self.getNewOnchainAddress() else { return }
+        
+        var revealedAddresses = [OnchainAddress]()
+        var revealAddressIndex:Int = 0
+        while revealedAddresses.last?.onchainAddress != lastRevealedOnchainAddress {
+            let newAddress = OnchainAddress()
+            newAddress.onchainAddress = BitcoinManager.shared.getAddress(atIndex: revealAddressIndex)
+            newAddress.addressIndex = revealAddressIndex
+            revealAddressIndex += 1
+            revealedAddresses += [newAddress]
+        }
+        revealedAddresses.sort { address1, address2 in
+            address1.addressIndex < address2.addressIndex
+        }
+        
+        Log.info("All revealed onchain addresses have been identified.")
+        
+        // Update cache.
+        self.bittrWallet.onchainAddresses = revealedAddresses
+        CacheManager.storeOnchainAddresses(revealedAddresses)
+        
+        // Check which onchain addresses Bittr has already used.
+        Task { await self.checkOnchainAddressesWithBittr() }
+    }
+    
+    func checkOnchainAddressesWithBittr() async {
+        
+        var hasFoundUsedAddress = false
+        var checkIndex = self.bittrWallet.onchainAddresses!.count - 1
+        var latestIndexUsedByBittr = 0
+        
+        while !hasFoundUsedAddress && checkIndex >= 0 {
+            let thisAddress = self.bittrWallet.onchainAddresses![checkIndex]
+            
+            if !thisAddress.hasBeenUsedByBittr {
+                // Address needs to be checked with Bittr.
+                
+                Log.info("Check onchain address with bittr API.")
+                let checkResult = await thisAddress.checkHasBeenUsedByBittr()
+                
+                if checkResult == nil {
+                    Log.info("Did not receive valid API result for onchain address.")
+                    // Treat address as unused.
+                    CacheManager.storeLastAddress(newAddress: thisAddress.onchainAddress)
+                    checkIndex -= 1
+                } else if checkResult! == true {
+                    // Did find used address.
+                    // Update cache.
+                    self.bittrWallet.onchainAddresses![checkIndex].hasBeenUsedByBittr = true
+                    CacheManager.storeOnchainAddresses(self.bittrWallet.onchainAddresses!)
+                    latestIndexUsedByBittr = checkIndex
+                    hasFoundUsedAddress = true
+                } else {
+                    // Address hasn't been used.
+                    CacheManager.storeLastAddress(newAddress: thisAddress.onchainAddress)
+                    checkIndex -= 1
+                }
+            } else {
+                // This address has been used.
+                latestIndexUsedByBittr = checkIndex
+                hasFoundUsedAddress = true
+            }
+        }
+        
+        DispatchQueue.global(qos: .background).async {
+            // Check whether any additional addresses need to be revealed.
+            var numberOfUnusedAddresses = self.bittrWallet.onchainAddresses!.count - (latestIndexUsedByBittr+1)
+            if numberOfUnusedAddresses < 10 {
+                // Not enough addresses available.
+                Log.info("Reveal more addresses.")
+                
+                var addressIndex = self.bittrWallet.onchainAddresses!.count
+                while numberOfUnusedAddresses < 10 {
+                    let newAddress = OnchainAddress()
+                    newAddress.onchainAddress = BitcoinManager.shared.getAddress(atIndex: addressIndex)
+                    newAddress.addressIndex = addressIndex
+                    self.bittrWallet.onchainAddresses! += [newAddress]
+                    // Also reveal address in LDKNode.
+                    let newLDKAddress = self.getNewOnchainAddress() ?? ""
+                    print("BDK and LDK match: \(newAddress.onchainAddress == newLDKAddress)")
+                    addressIndex += 1
+                    numberOfUnusedAddresses += 1
+                }
+                self.bittrWallet.onchainAddresses!.sort { address1, address2 in
+                    address1.addressIndex < address2.addressIndex
+                }
+                CacheManager.storeOnchainAddresses(self.bittrWallet.onchainAddresses!)
+                
+                // Check new addresses with Bittr.
+                Task { await self.checkOnchainAddressesWithBittr() }
+            } else {
+                // Enough addresses available.
+                Log.info("Onchain address management successful.")
+            }
+        }
+    }
+}
+
+extension OnchainAddress {
+    
+    func checkHasBeenUsedByBittr() async -> Bool? {
+        
+        let url = "https://esplora.getbittr.com/api/address/\(self.onchainAddress)"
+        
+        let receivedDict:NSDictionary
+        do {
+            receivedDict = try await withThrowingTaskGroup(of: NSDictionary.self) { group in
+                
+                group.addTask {
+                    try await withCheckedThrowingContinuation { continuation in
+                        Task {
+                            await CallsManager.makeApiCall(url: url, parameters: nil, getOrPost: .get) { result in
+                                switch result {
+                                case .success(let json):
+                                    continuation.resume(returning: json)
+                                case .failure(let error):
+                                    continuation.resume(throwing: error)
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                group.addTask {
+                    try await Task.sleep(nanoseconds: 10 * NSEC_PER_SEC)
+                    throw NSError(
+                        domain: "Timeout",
+                        code: 1,
+                        userInfo: [NSLocalizedDescriptionKey: "Request timed out"]
+                    )
+                }
+                
+                let firstResult = try await group.next()!
+                group.cancelAll()
+                return firstResult
+            }
+        } catch {
+            DispatchQueue.main.async {
+                SentrySDK.capture(error: error) { scope in
+                    scope.setExtra(value: "ReceiveOnchain row 133", key: "context")
+                }
+            }
+            return nil
+        }
+        
+        if let chainStats = receivedDict["chain_stats"] as? NSDictionary, let txCount = chainStats["tx_count"] as? Int {
+            
+            if txCount == 0 {
+                return false
+            } else {
+                return true
+            }
+        } else {
+            // Expected data missing.
+            return nil
+        }
+    }
 }

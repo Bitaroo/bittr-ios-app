@@ -25,6 +25,8 @@
 		05117AF72EAA754800A5E4E6 /* Demo Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05117AF62EAA754500A5E4E6 /* Demo Data.swift */; };
 		05117AF92EAB74A100A5E4E6 /* Image.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05117AF82EAB749F00A5E4E6 /* Image.swift */; };
 		05117B9E2EDEC6AC00A5E4E6 /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05117B9D2EDEC6AA00A5E4E6 /* Log.swift */; };
+		051AB88B2F5E816B00DFC39F /* ConfirmSendViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051AB88A2F5E816B00DFC39F /* ConfirmSendViewController.swift */; };
+		051AB88F2F5E8FB400DFC39F /* ConfirmLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051AB88E2F5E8FB100DFC39F /* ConfirmLanguage.swift */; };
 		051BE0882B641D41009CED5B /* Reachability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051BE0872B641D41009CED5B /* Reachability.swift */; };
 		051D778F2A9DEAC8002107C0 /* PinViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051D778E2A9DEAC8002107C0 /* PinViewController.swift */; };
 		051D77912A9DF8E3002107C0 /* Restore2ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051D77902A9DF8E3002107C0 /* Restore2ViewController.swift */; };
@@ -51,6 +53,7 @@
 		053190EA29FEE4F80072CE76 /* MoveViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053190E929FEE4F80072CE76 /* MoveViewController.swift */; };
 		053190EC29FEE5190072CE76 /* TransactionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053190EB29FEE5190072CE76 /* TransactionViewController.swift */; };
 		053190EE29FEE7C90072CE76 /* ArticleViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053190ED29FEE7C90072CE76 /* ArticleViewController.swift */; };
+		054D42DF2F7B739E00599720 /* AnimationViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 054D42DE2F7B739800599720 /* AnimationViewController.swift */; };
 		0554035D2CB7EA04006F27CA /* LNURLDecoder in Frameworks */ = {isa = PBXBuildFile; productRef = 0554035C2CB7EA04006F27CA /* LNURLDecoder */; };
 		0554035F2CB82B2E006F27CA /* ReceiveVCLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0554035E2CB82B28006F27CA /* ReceiveVCLanguage.swift */; };
 		055403692CC14FC5006F27CA /* SendLNURL.swift in Sources */ = {isa = PBXBuildFile; fileRef = 055403682CC14FC0006F27CA /* SendLNURL.swift */; };
@@ -64,8 +67,12 @@
 		0577C3F92AFA28180047A3DC /* BittrService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0577C3F82AFA28180047A3DC /* BittrService.swift */; };
 		0579B2712A0530F80007891F /* SendViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0579B2702A0530F80007891F /* SendViewController.swift */; };
 		0579B2732A0531470007891F /* ReceiveViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0579B2722A0531470007891F /* ReceiveViewController.swift */; };
+		057B42E92F5AA20E00BA5C44 /* SwapStatusViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057B42E82F5AA20E00BA5C44 /* SwapStatusViewController.swift */; };
+		057B42ED2F5ABCA200BA5C44 /* SendableAmount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057B42EC2F5ABC9B00BA5C44 /* SendableAmount.swift */; };
+		057C46ED2F84BA400045C906 /* OnchainAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057C46EC2F84BA3C0045C906 /* OnchainAddress.swift */; };
 		057E6E892A14DBAC00B37026 /* OneArticleTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057E6E882A14DBAC00B37026 /* OneArticleTableViewCell.swift */; };
 		057E6E8B2A14DDBC00B37026 /* Article.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057E6E8A2A14DDBC00B37026 /* Article.swift */; };
+		057F63722F62716200CE1B3E /* Event.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057F63712F62716000CE1B3E /* Event.swift */; };
 		057F746E2E696DD600E5CCB3 /* SwapVCLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057F746D2E696DCE00E5CCB3 /* SwapVCLanguage.swift */; };
 		0589280B2C00933F00DDB850 /* LDKNode in Frameworks */ = {isa = PBXBuildFile; productRef = 0589280A2C00933F00DDB850 /* LDKNode */; };
 		058B2FBD2EE7DE5E0010693D /* SignupSetArticle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 058B2FBC2EE7DE580010693D /* SignupSetArticle.swift */; };
@@ -87,7 +94,6 @@
 		05A256532D1155B4009EDC7A /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05A256522D1155B4009EDC7A /* SwiftUI.framework */; };
 		05A256642D1155B8009EDC7A /* BittrWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 05A2564E2D1155B4009EDC7A /* BittrWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		05A2566A2D116731009EDC7A /* Gilroy-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 053190E129FD658F0072CE76 /* Gilroy-Bold.ttf */; };
-		05A8BD772B750446002F0282 /* IntroAnimation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A8BD762B750446002F0282 /* IntroAnimation.swift */; };
 		05A8BD7A2B750567002F0282 /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A8BD792B750567002F0282 /* Navigation.swift */; };
 		05A8BD7C2B750838002F0282 /* ShowPin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A8BD7B2B750838002F0282 /* ShowPin.swift */; };
 		05A8BD7E2B7509BD002F0282 /* StartLightning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A8BD7D2B7509BD002F0282 /* StartLightning.swift */; };
@@ -97,12 +103,12 @@
 		05A8BD8A2B750FAF002F0282 /* LoadWalletData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A8BD892B750FAF002F0282 /* LoadWalletData.swift */; };
 		05A8BD8C2B7513B7002F0282 /* FetchAndPrint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A8BD8B2B7513B7002F0282 /* FetchAndPrint.swift */; };
 		05A8BD8E2B7514DE002F0282 /* HistoryTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A8BD8D2B7514DE002F0282 /* HistoryTable.swift */; };
-		05A965C22A6FBE1F00265BE6 /* MondayError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A965C12A6FBE1F00265BE6 /* MondayError.swift */; };
+		05A965C22A6FBE1F00265BE6 /* LDKNodeError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A965C12A6FBE1F00265BE6 /* LDKNodeError.swift */; };
 		05AF89742D436920009D629C /* SwapManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05AF89732D436920009D629C /* SwapManager.swift */; };
 		05AF89762D437073009D629C /* SwapViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05AF89752D437073009D629C /* SwapViewController.swift */; };
 		05B30E2E2E26281200CF10EC /* Swap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05B30E2D2E26281200CF10EC /* Swap.swift */; };
 		05BE46192BB9A83100555B9B /* SPConfetti in Frameworks */ = {isa = PBXBuildFile; productRef = 05BE46182BB9A83100555B9B /* SPConfetti */; };
-		05BFCEB72A3B113E00565E2A /* Transfer15ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05BFCEB62A3B113E00565E2A /* Transfer15ViewController.swift */; };
+		05BFCEB72A3B113E00565E2A /* Transfer2ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05BFCEB62A3B113E00565E2A /* Transfer2ViewController.swift */; };
 		05BFCEB92A3B1A1100565E2A /* RegisterIbanViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05BFCEB82A3B1A1100565E2A /* RegisterIbanViewController.swift */; };
 		05C3C08529CCB55600C1E695 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C3C08429CCB55600C1E695 /* AppDelegate.swift */; };
 		05C3C08729CCB55600C1E695 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C3C08629CCB55600C1E695 /* SceneDelegate.swift */; };
@@ -116,15 +122,12 @@
 		05C3C0B829CCC75600C1E695 /* Montserrat-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 05C3C0B729CCC75600C1E695 /* Montserrat-Regular.ttf */; };
 		05C3C0BA29CCC76100C1E695 /* Montserrat-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 05C3C0B929CCC76100C1E695 /* Montserrat-Bold.ttf */; };
 		05C5A0ED2A33252C004CC671 /* Transfer1ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C5A0EC2A33252C004CC671 /* Transfer1ViewController.swift */; };
-		05C5A0EF2A334E30004CC671 /* Transfer2ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C5A0EE2A334E30004CC671 /* Transfer2ViewController.swift */; };
+		05C5A0EF2A334E30004CC671 /* Transfer3ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C5A0EE2A334E30004CC671 /* Transfer3ViewController.swift */; };
 		05CF0FE62D32557300DF2D9F /* GraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05CF0FE52D32557300DF2D9F /* GraphView.swift */; };
 		05CF933A2A1E711B0084A221 /* Signup3ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05CF93392A1E711B0084A221 /* Signup3ViewController.swift */; };
-		05D417972CC930C400B87745 /* ReceiveQRScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D417962CC930B900B87745 /* ReceiveQRScanner.swift */; };
 		05D5D0E72A66825000A1E771 /* BitcoinManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D5D0E62A66825000A1E771 /* BitcoinManager.swift */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
 		05D5D0EA2A66836300A1E771 /* LightningStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D5D0E92A66836300A1E771 /* LightningStorage.swift */; };
-		05D5D0EC2A66843B00A1E771 /* FileManager+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D5D0EB2A66843B00A1E771 /* FileManager+Extensions.swift */; };
-		06A1B0032A6FBE1F00265BE6 /* LDKGraphResync.c in Sources */ = {isa = PBXBuildFile; fileRef = 06A1B0012A6FBE1F00265BE6 /* LDKGraphResync.c */; };
-		06A1B0062A6FBE1F00265BE6 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 06A1B0052A6FBE1F00265BE6 /* libsqlite3.tbd */; };
+		05D5D0EC2A66843B00A1E771 /* FileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D5D0EB2A66843B00A1E771 /* FileManager.swift */; };
 		05D80DFF2BA4170800E2F093 /* CodeScanner in Frameworks */ = {isa = PBXBuildFile; productRef = 05D80DFE2BA4170800E2F093 /* CodeScanner */; };
 		05D80E022BA4174E00E2F093 /* BitcoinDevKit in Frameworks */ = {isa = PBXBuildFile; productRef = 05D80E012BA4174E00E2F093 /* BitcoinDevKit */; };
 		05D80E082BA4203600E2F093 /* LightningDevKit in Frameworks */ = {isa = PBXBuildFile; productRef = 05D80E072BA4203600E2F093 /* LightningDevKit */; };
@@ -132,14 +135,14 @@
 		05E305372F517F56003DE7CF /* ReloadWallet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E305362F517F4E003DE7CF /* ReloadWallet.swift */; };
 		05E305392F5189D7003DE7CF /* UIView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E305382F5189D6003DE7CF /* UIView.swift */; };
 		05E483502D29049D007A5834 /* ValueViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E4834F2D29049D007A5834 /* ValueViewController.swift */; };
-		05E7434F2A357AB6007755A2 /* Transfer3ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E7434E2A357AB6007755A2 /* Transfer3ViewController.swift */; };
+		05E7434F2A357AB6007755A2 /* Transfer4ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E7434E2A357AB6007755A2 /* Transfer4ViewController.swift */; };
 		05E743512A3581F9007755A2 /* RestoreViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05E743502A3581F9007755A2 /* RestoreViewController.swift */; };
 		05EB5C9A2F4D807C00FF2157 /* CGFloat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05EB5C992F4D807A00FF2157 /* CGFloat.swift */; };
 		05EB5C9C2F4D814300FF2157 /* String.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05EB5C9B2F4D814100FF2157 /* String.swift */; };
 		05EB5C9E2F4D832F00FF2157 /* UITextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05EB5C9D2F4D832D00FF2157 /* UITextField.swift */; };
 		05EB5CA02F4D834600FF2157 /* SendURI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05EB5C9F2F4D834300FF2157 /* SendURI.swift */; };
 		05EB5CA22F4D846D00FF2157 /* Int.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05EB5CA12F4D846C00FF2157 /* Int.swift */; };
-		05F1FB5E2C33DD08004AE14F /* QRCodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F1FB5D2C33DD08004AE14F /* QRCodeScanner.swift */; };
+		05F1FB5E2C33DD08004AE14F /* AddressParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F1FB5D2C33DD08004AE14F /* AddressParsing.swift */; };
 		05F1FB602C33E043004AE14F /* SendOnchain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F1FB5F2C33E043004AE14F /* SendOnchain.swift */; };
 		05F1FB622C33E1CD004AE14F /* SendLightning.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F1FB612C33E1CD004AE14F /* SendLightning.swift */; };
 		05F1FB642C341852004AE14F /* SendSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F1FB632C341852004AE14F /* SendSwitch.swift */; };
@@ -148,9 +151,12 @@
 		05F418EC2BAC12C0005CFAD0 /* HandleBittrNotification.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F418EB2BAC12C0005CFAD0 /* HandleBittrNotification.swift */; };
 		05F8DC5729EEBFA1008052B5 /* HistoryTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F8DC5629EEBFA1008052B5 /* HistoryTableViewCell.swift */; };
 		05F8DC5D29F2B46A008052B5 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F8DC5C29F2B46A008052B5 /* SettingsViewController.swift */; };
+		05FD3AFC2F5EB92A00974FEA /* ScannerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05FD3AFB2F5EB92A00974FEA /* ScannerViewController.swift */; };
 		05FD58C12A28C6CC00CDFEF9 /* Signup5ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05FD58C02A28C6CC00CDFEF9 /* Signup5ViewController.swift */; };
 		05FD58C32A28DF3A00CDFEF9 /* Signup6ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05FD58C22A28DF3A00CDFEF9 /* Signup6ViewController.swift */; };
 		05FD58C52A2A0B0E00CDFEF9 /* Signup7ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05FD58C42A2A0B0E00CDFEF9 /* Signup7ViewController.swift */; };
+		06A1B0032A6FBE1F00265BE6 /* bittr/Lightning/LDKGraphResync.c in Sources */ = {isa = PBXBuildFile; fileRef = 06A1B0012A6FBE1F00265BE6 /* bittr/Lightning/LDKGraphResync.c */; };
+		06A1B0062A6FBE1F00265BE6 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 06A1B0052A6FBE1F00265BE6 /* libsqlite3.tbd */; };
 		3767E2AC2E157FCA0017BB67 /* BoltzSwiftSDK.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3767E2AB2E157FC40017BB67 /* BoltzSwiftSDK.swift */; };
 		3777A5632E4BE064005D40C1 /* environment.txt in Resources */ = {isa = PBXBuildFile; fileRef = 3777A5622E4BE064005D40C1 /* environment.txt */; };
 		3791605A2E1D7C6A00024560 /* Bip39Words.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379160592E1D7C6600024560 /* Bip39Words.swift */; };
@@ -220,6 +226,8 @@
 		05117AF62EAA754500A5E4E6 /* Demo Data.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Demo Data.swift"; sourceTree = "<group>"; };
 		05117AF82EAB749F00A5E4E6 /* Image.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Image.swift; sourceTree = "<group>"; };
 		05117B9D2EDEC6AA00A5E4E6 /* Log.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Log.swift; sourceTree = "<group>"; };
+		051AB88A2F5E816B00DFC39F /* ConfirmSendViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmSendViewController.swift; sourceTree = "<group>"; };
+		051AB88E2F5E8FB100DFC39F /* ConfirmLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmLanguage.swift; sourceTree = "<group>"; };
 		051BE0872B641D41009CED5B /* Reachability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reachability.swift; sourceTree = "<group>"; };
 		051D778E2A9DEAC8002107C0 /* PinViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinViewController.swift; sourceTree = "<group>"; };
 		051D77902A9DF8E3002107C0 /* Restore2ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Restore2ViewController.swift; sourceTree = "<group>"; };
@@ -246,6 +254,7 @@
 		053190E929FEE4F80072CE76 /* MoveViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoveViewController.swift; sourceTree = "<group>"; };
 		053190EB29FEE5190072CE76 /* TransactionViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransactionViewController.swift; sourceTree = "<group>"; };
 		053190ED29FEE7C90072CE76 /* ArticleViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArticleViewController.swift; sourceTree = "<group>"; };
+		054D42DE2F7B739800599720 /* AnimationViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationViewController.swift; sourceTree = "<group>"; };
 		0554035E2CB82B28006F27CA /* ReceiveVCLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiveVCLanguage.swift; sourceTree = "<group>"; };
 		055403682CC14FC0006F27CA /* SendLNURL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendLNURL.swift; sourceTree = "<group>"; };
 		05546CF42F2A337600512129 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
@@ -259,8 +268,12 @@
 		0577C3F82AFA28180047A3DC /* BittrService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BittrService.swift; sourceTree = "<group>"; };
 		0579B2702A0530F80007891F /* SendViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendViewController.swift; sourceTree = "<group>"; };
 		0579B2722A0531470007891F /* ReceiveViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiveViewController.swift; sourceTree = "<group>"; };
+		057B42E82F5AA20E00BA5C44 /* SwapStatusViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwapStatusViewController.swift; sourceTree = "<group>"; };
+		057B42EC2F5ABC9B00BA5C44 /* SendableAmount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendableAmount.swift; sourceTree = "<group>"; };
+		057C46EC2F84BA3C0045C906 /* OnchainAddress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnchainAddress.swift; sourceTree = "<group>"; };
 		057E6E882A14DBAC00B37026 /* OneArticleTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OneArticleTableViewCell.swift; sourceTree = "<group>"; };
 		057E6E8A2A14DDBC00B37026 /* Article.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Article.swift; sourceTree = "<group>"; };
+		057F63712F62716000CE1B3E /* Event.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Event.swift; sourceTree = "<group>"; };
 		057F746D2E696DCE00E5CCB3 /* SwapVCLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwapVCLanguage.swift; sourceTree = "<group>"; };
 		058B2FBC2EE7DE580010693D /* SignupSetArticle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignupSetArticle.swift; sourceTree = "<group>"; };
 		058B2FD32EE9B5960010693D /* URIs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URIs.swift; sourceTree = "<group>"; };
@@ -278,7 +291,6 @@
 		05A2564E2D1155B4009EDC7A /* BittrWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BittrWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		05A256502D1155B4009EDC7A /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		05A256522D1155B4009EDC7A /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
-		05A8BD762B750446002F0282 /* IntroAnimation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroAnimation.swift; sourceTree = "<group>"; };
 		05A8BD792B750567002F0282 /* Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Navigation.swift; sourceTree = "<group>"; };
 		05A8BD7B2B750838002F0282 /* ShowPin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowPin.swift; sourceTree = "<group>"; };
 		05A8BD7D2B7509BD002F0282 /* StartLightning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartLightning.swift; sourceTree = "<group>"; };
@@ -288,11 +300,11 @@
 		05A8BD892B750FAF002F0282 /* LoadWalletData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadWalletData.swift; sourceTree = "<group>"; };
 		05A8BD8B2B7513B7002F0282 /* FetchAndPrint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FetchAndPrint.swift; sourceTree = "<group>"; };
 		05A8BD8D2B7514DE002F0282 /* HistoryTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryTable.swift; sourceTree = "<group>"; };
-		05A965C12A6FBE1F00265BE6 /* MondayError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MondayError.swift; sourceTree = "<group>"; };
+		05A965C12A6FBE1F00265BE6 /* LDKNodeError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LDKNodeError.swift; sourceTree = "<group>"; };
 		05AF89732D436920009D629C /* SwapManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwapManager.swift; sourceTree = "<group>"; };
 		05AF89752D437073009D629C /* SwapViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwapViewController.swift; sourceTree = "<group>"; };
 		05B30E2D2E26281200CF10EC /* Swap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swap.swift; sourceTree = "<group>"; };
-		05BFCEB62A3B113E00565E2A /* Transfer15ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer15ViewController.swift; sourceTree = "<group>"; };
+		05BFCEB62A3B113E00565E2A /* Transfer2ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer2ViewController.swift; sourceTree = "<group>"; };
 		05BFCEB82A3B1A1100565E2A /* RegisterIbanViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegisterIbanViewController.swift; sourceTree = "<group>"; };
 		05C3C08129CCB55600C1E695 /* bittr.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = bittr.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		05C3C08429CCB55600C1E695 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -310,21 +322,17 @@
 		05C3C0B729CCC75600C1E695 /* Montserrat-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Montserrat-Regular.ttf"; sourceTree = "<group>"; };
 		05C3C0B929CCC76100C1E695 /* Montserrat-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Montserrat-Bold.ttf"; sourceTree = "<group>"; };
 		05C5A0EC2A33252C004CC671 /* Transfer1ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer1ViewController.swift; sourceTree = "<group>"; };
-		05C5A0EE2A334E30004CC671 /* Transfer2ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer2ViewController.swift; sourceTree = "<group>"; };
+		05C5A0EE2A334E30004CC671 /* Transfer3ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer3ViewController.swift; sourceTree = "<group>"; };
 		05CF0FE52D32557300DF2D9F /* GraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphView.swift; sourceTree = "<group>"; };
 		05CF93392A1E711B0084A221 /* Signup3ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Signup3ViewController.swift; sourceTree = "<group>"; };
-		05D417962CC930B900B87745 /* ReceiveQRScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiveQRScanner.swift; sourceTree = "<group>"; };
 		05D5D0E62A66825000A1E771 /* BitcoinManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BitcoinManager.swift; sourceTree = "<group>"; };
 		05D5D0E92A66836300A1E771 /* LightningStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightningStorage.swift; sourceTree = "<group>"; };
-		05D5D0EB2A66843B00A1E771 /* FileManager+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FileManager+Extensions.swift"; sourceTree = "<group>"; };
-		06A1B0012A6FBE1F00265BE6 /* LDKGraphResync.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = LDKGraphResync.c; sourceTree = "<group>"; };
-		06A1B0022A6FBE1F00265BE6 /* LDKGraphResync.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LDKGraphResync.h; sourceTree = "<group>"; };
-		06A1B0052A6FBE1F00265BE6 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+		05D5D0EB2A66843B00A1E771 /* FileManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileManager.swift; sourceTree = "<group>"; };
 		05E299592A39CB3700FA0AEE /* IbanCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IbanCollectionViewCell.swift; sourceTree = "<group>"; };
 		05E305362F517F4E003DE7CF /* ReloadWallet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReloadWallet.swift; sourceTree = "<group>"; };
 		05E305382F5189D6003DE7CF /* UIView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIView.swift; sourceTree = "<group>"; };
 		05E4834F2D29049D007A5834 /* ValueViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValueViewController.swift; sourceTree = "<group>"; };
-		05E7434E2A357AB6007755A2 /* Transfer3ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer3ViewController.swift; sourceTree = "<group>"; };
+		05E7434E2A357AB6007755A2 /* Transfer4ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transfer4ViewController.swift; sourceTree = "<group>"; };
 		05E743502A3581F9007755A2 /* RestoreViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestoreViewController.swift; sourceTree = "<group>"; };
 		05EB5C992F4D807A00FF2157 /* CGFloat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CGFloat.swift; sourceTree = "<group>"; };
 		05EB5C9B2F4D814100FF2157 /* String.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = String.swift; sourceTree = "<group>"; };
@@ -332,7 +340,7 @@
 		05EB5C9F2F4D834300FF2157 /* SendURI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendURI.swift; sourceTree = "<group>"; };
 		05EB5CA12F4D846C00FF2157 /* Int.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Int.swift; sourceTree = "<group>"; };
 		05ECDAAA2B249768002A410D /* bittr.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = bittr.entitlements; sourceTree = "<group>"; };
-		05F1FB5D2C33DD08004AE14F /* QRCodeScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRCodeScanner.swift; sourceTree = "<group>"; };
+		05F1FB5D2C33DD08004AE14F /* AddressParsing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressParsing.swift; sourceTree = "<group>"; };
 		05F1FB5F2C33E043004AE14F /* SendOnchain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendOnchain.swift; sourceTree = "<group>"; };
 		05F1FB612C33E1CD004AE14F /* SendLightning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendLightning.swift; sourceTree = "<group>"; };
 		05F1FB632C341852004AE14F /* SendSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendSwitch.swift; sourceTree = "<group>"; };
@@ -341,9 +349,12 @@
 		05F418EB2BAC12C0005CFAD0 /* HandleBittrNotification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandleBittrNotification.swift; sourceTree = "<group>"; };
 		05F8DC5629EEBFA1008052B5 /* HistoryTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryTableViewCell.swift; sourceTree = "<group>"; };
 		05F8DC5C29F2B46A008052B5 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
+		05FD3AFB2F5EB92A00974FEA /* ScannerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerViewController.swift; sourceTree = "<group>"; };
 		05FD58C02A28C6CC00CDFEF9 /* Signup5ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Signup5ViewController.swift; sourceTree = "<group>"; };
 		05FD58C22A28DF3A00CDFEF9 /* Signup6ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Signup6ViewController.swift; sourceTree = "<group>"; };
 		05FD58C42A2A0B0E00CDFEF9 /* Signup7ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Signup7ViewController.swift; sourceTree = "<group>"; };
+		06A1B0012A6FBE1F00265BE6 /* bittr/Lightning/LDKGraphResync.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = bittr/Lightning/LDKGraphResync.c; sourceTree = SOURCE_ROOT; };
+		06A1B0052A6FBE1F00265BE6 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		3767E2AB2E157FC40017BB67 /* BoltzSwiftSDK.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoltzSwiftSDK.swift; sourceTree = "<group>"; };
 		3777A5622E4BE064005D40C1 /* environment.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = environment.txt; sourceTree = "<group>"; };
 		379160592E1D7C6600024560 /* Bip39Words.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bip39Words.swift; sourceTree = "<group>"; };
@@ -416,23 +427,11 @@
 		050B4BAF2A1BBB6400563F29 /* Signup */ = {
 			isa = PBXGroup;
 			children = (
+				057B42E52F5A9BFC00BA5C44 /* Restore Wallet */,
+				057B42E42F5A9BE600BA5C44 /* Create Wallet */,
+				057B42E62F5A9C0800BA5C44 /* Bittr Signup */,
 				058B2FBC2EE7DE580010693D /* SignupSetArticle.swift */,
 				3791605C2E1D99D300024560 /* MnemonicTextField.swift */,
-				050B4BB02A1BBB9600563F29 /* SignupViewController.swift */,
-				050B4BB22A1BBD5F00563F29 /* Signup1ViewController.swift */,
-				050B4BB42A1BC96300563F29 /* Signup2ViewController.swift */,
-				05CF93392A1E711B0084A221 /* Signup3ViewController.swift */,
-				055CC0F62A28ABB80000200A /* Signup4ViewController.swift */,
-				05FD58C02A28C6CC00CDFEF9 /* Signup5ViewController.swift */,
-				05FD58C22A28DF3A00CDFEF9 /* Signup6ViewController.swift */,
-				05FD58C42A2A0B0E00CDFEF9 /* Signup7ViewController.swift */,
-				05C5A0EC2A33252C004CC671 /* Transfer1ViewController.swift */,
-				05BFCEB62A3B113E00565E2A /* Transfer15ViewController.swift */,
-				05C5A0EE2A334E30004CC671 /* Transfer2ViewController.swift */,
-				05E7434E2A357AB6007755A2 /* Transfer3ViewController.swift */,
-				05E743502A3581F9007755A2 /* RestoreViewController.swift */,
-				051D77902A9DF8E3002107C0 /* Restore2ViewController.swift */,
-				051D77922A9DFCCE002107C0 /* Restore3ViewController.swift */,
 			);
 			path = Signup;
 			sourceTree = "<group>";
@@ -480,17 +479,49 @@
 			path = OneLessonVC;
 			sourceTree = "<group>";
 		};
+		051AB88C2F5E8F8E00DFC39F /* Send */ = {
+			isa = PBXGroup;
+			children = (
+				0579B2702A0530F80007891F /* SendViewController.swift */,
+				053021FF2E7803B700B23226 /* SendVCTextFields.swift */,
+				052171312CB430B8006C5663 /* SendVCLanguage.swift */,
+				05F1FB632C341852004AE14F /* SendSwitch.swift */,
+				05F1FB5D2C33DD08004AE14F /* AddressParsing.swift */,
+				05FD3AFB2F5EB92A00974FEA /* ScannerViewController.swift */,
+			);
+			path = Send;
+			sourceTree = "<group>";
+		};
+		051AB88D2F5E8F9F00DFC39F /* Confirm */ = {
+			isa = PBXGroup;
+			children = (
+				051AB88A2F5E816B00DFC39F /* ConfirmSendViewController.swift */,
+				051AB88E2F5E8FB100DFC39F /* ConfirmLanguage.swift */,
+			);
+			path = Confirm;
+			sourceTree = "<group>";
+		};
 		052E98C02F1638F2000035A8 /* Extensions */ = {
 			isa = PBXGroup;
 			children = (
+				057F63712F62716000CE1B3E /* Event.swift */,
 				05E305382F5189D6003DE7CF /* UIView.swift */,
 				05EB5CA12F4D846C00FF2157 /* Int.swift */,
 				05EB5C9D2F4D832D00FF2157 /* UITextField.swift */,
 				05EB5C9B2F4D814100FF2157 /* String.swift */,
 				05EB5C992F4D807A00FF2157 /* CGFloat.swift */,
 				052E98C12F1638FC000035A8 /* UIViewController.swift */,
+				05D5D0EB2A66843B00A1E771 /* FileManager.swift */,
 			);
 			path = Extensions;
+			sourceTree = "<group>";
+		};
+		054D42DD2F7B738200599720 /* Animation */ = {
+			isa = PBXGroup;
+			children = (
+				054D42DE2F7B739800599720 /* AnimationViewController.swift */,
+			);
+			path = Animation;
 			sourceTree = "<group>";
 		};
 		0579B26F2A0530DB0007891F /* Move, Send, Receive */ = {
@@ -503,6 +534,83 @@
 			path = "Move, Send, Receive";
 			sourceTree = "<group>";
 		};
+		057B42E42F5A9BE600BA5C44 /* Create Wallet */ = {
+			isa = PBXGroup;
+			children = (
+				050B4BB02A1BBB9600563F29 /* SignupViewController.swift */,
+				050B4BB22A1BBD5F00563F29 /* Signup1ViewController.swift */,
+				050B4BB42A1BC96300563F29 /* Signup2ViewController.swift */,
+				05CF93392A1E711B0084A221 /* Signup3ViewController.swift */,
+				055CC0F62A28ABB80000200A /* Signup4ViewController.swift */,
+				05FD58C02A28C6CC00CDFEF9 /* Signup5ViewController.swift */,
+				05FD58C22A28DF3A00CDFEF9 /* Signup6ViewController.swift */,
+				05FD58C42A2A0B0E00CDFEF9 /* Signup7ViewController.swift */,
+			);
+			path = "Create Wallet";
+			sourceTree = "<group>";
+		};
+		057B42E52F5A9BFC00BA5C44 /* Restore Wallet */ = {
+			isa = PBXGroup;
+			children = (
+				05E743502A3581F9007755A2 /* RestoreViewController.swift */,
+				051D77902A9DF8E3002107C0 /* Restore2ViewController.swift */,
+				051D77922A9DFCCE002107C0 /* Restore3ViewController.swift */,
+			);
+			path = "Restore Wallet";
+			sourceTree = "<group>";
+		};
+		057B42E62F5A9C0800BA5C44 /* Bittr Signup */ = {
+			isa = PBXGroup;
+			children = (
+				05C5A0EC2A33252C004CC671 /* Transfer1ViewController.swift */,
+				05BFCEB62A3B113E00565E2A /* Transfer2ViewController.swift */,
+				05C5A0EE2A334E30004CC671 /* Transfer3ViewController.swift */,
+				05E7434E2A357AB6007755A2 /* Transfer4ViewController.swift */,
+			);
+			path = "Bittr Signup";
+			sourceTree = "<group>";
+		};
+		057B42E72F5A9FD400BA5C44 /* Notifications */ = {
+			isa = PBXGroup;
+			children = (
+				05546CF42F2A337600512129 /* NotificationManager.swift */,
+				05A8BD7F2B750A40002F0282 /* HandlePaymentNotification.swift */,
+				05F418EB2BAC12C0005CFAD0 /* HandleBittrNotification.swift */,
+				053021AD2E701ED300B23226 /* HandleLightningAddressNotification.swift */,
+			);
+			path = Notifications;
+			sourceTree = "<group>";
+		};
+		057B42EB2F5ABABC00BA5C44 /* SwapVC */ = {
+			isa = PBXGroup;
+			children = (
+				05AF89752D437073009D629C /* SwapViewController.swift */,
+				057F746D2E696DCE00E5CCB3 /* SwapVCLanguage.swift */,
+				057B42EC2F5ABC9B00BA5C44 /* SendableAmount.swift */,
+			);
+			path = SwapVC;
+			sourceTree = "<group>";
+		};
+		057B42EE2F5AD5CE00BA5C44 /* Swap Manager */ = {
+			isa = PBXGroup;
+			children = (
+				05AF89732D436920009D629C /* SwapManager.swift */,
+				3767E2AB2E157FC40017BB67 /* BoltzSwiftSDK.swift */,
+				37CC82FF2D8C1EAA005E791D /* BoltzRefund.swift */,
+				37AAC5F72D8A6986008E6363 /* BoltzAPI.swift */,
+				052EC7472D63254B00170FE4 /* WebSocketManager.swift */,
+			);
+			path = "Swap Manager";
+			sourceTree = "<group>";
+		};
+		057B42EF2F5AD5E900BA5C44 /* SwapStatusVC */ = {
+			isa = PBXGroup;
+			children = (
+				057B42E82F5AA20E00BA5C44 /* SwapStatusViewController.swift */,
+			);
+			path = SwapStatusVC;
+			sourceTree = "<group>";
+		};
 		058B2FD22EE9A7F40010693D /* Article */ = {
 			isa = PBXGroup;
 			children = (
@@ -513,7 +621,7 @@
 			path = Article;
 			sourceTree = "<group>";
 		};
-		05A2240F29E6C97000F9861F /* HomeVC */ = {
+		05A2240F29E6C97000F9861F /* Home */ = {
 			isa = PBXGroup;
 			children = (
 				05A2241029E6C98100F9861F /* HomeViewController.swift */,
@@ -526,7 +634,7 @@
 				058B2FDF2EEA9ECC0010693D /* BottomCurveView.swift */,
 				05E305362F517F4E003DE7CF /* ReloadWallet.swift */,
 			);
-			path = HomeVC;
+			path = Home;
 			sourceTree = "<group>";
 		};
 		05A2564F2D1155B4009EDC7A /* Frameworks */ = {
@@ -538,63 +646,58 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		05A8BD752B750422002F0282 /* CoreVC */ = {
+		05A8BD752B750422002F0282 /* Core */ = {
 			isa = PBXGroup;
 			children = (
+				054D42DD2F7B738200599720 /* Animation */,
 				05C3C0B529CCBFED00C1E695 /* CoreViewController.swift */,
 				053021AB2E7017A000B23226 /* CoreVCLanguage.swift */,
-				05A8BD762B750446002F0282 /* IntroAnimation.swift */,
 				05A8BD792B750567002F0282 /* Navigation.swift */,
 				05A8BD7B2B750838002F0282 /* ShowPin.swift */,
 				05A8BD7D2B7509BD002F0282 /* StartLightning.swift */,
-				05A8BD7F2B750A40002F0282 /* HandlePaymentNotification.swift */,
-				05F418EB2BAC12C0005CFAD0 /* HandleBittrNotification.swift */,
-				053021AD2E701ED300B23226 /* HandleLightningAddressNotification.swift */,
 				05A8BD812B750A8F002F0282 /* ResetApp.swift */,
 				05F31CC42B8802DB00AAA342 /* LaunchQuestion.swift */,
 				056911102BC3E16800BD047B /* SyncingStatus.swift */,
 				058FA76C2E5EAB21001A68DA /* BackgroundSync.swift */,
 				058B2FD32EE9B5960010693D /* URIs.swift */,
 			);
-			path = CoreVC;
+			path = Core;
 			sourceTree = "<group>";
 		};
-		05A8BD832B750EE2002F0282 /* ProfitVC */ = {
+		05A8BD832B750EE2002F0282 /* Profits */ = {
 			isa = PBXGroup;
 			children = (
 				053190E529FEE4DE0072CE76 /* ProfitViewController.swift */,
 			);
-			path = ProfitVC;
+			path = Profits;
 			sourceTree = "<group>";
 		};
-		05A8BD842B750F12002F0282 /* TransactionVC */ = {
+		05A8BD842B750F12002F0282 /* Transaction */ = {
 			isa = PBXGroup;
 			children = (
 				053190EB29FEE5190072CE76 /* TransactionViewController.swift */,
 				052171292CB41B14006C5663 /* TransactionVCLanguage.swift */,
+				052DC6922AA853B700CD59B0 /* Transaction.swift */,
 			);
-			path = TransactionVC;
+			path = Transaction;
 			sourceTree = "<group>";
 		};
-		05A8BD852B750F28002F0282 /* PinVC */ = {
+		05A8BD852B750F28002F0282 /* Pin */ = {
 			isa = PBXGroup;
 			children = (
 				051D778E2A9DEAC8002107C0 /* PinViewController.swift */,
 				058B85CF2CEDCAF300625A14 /* PinCollectionViewCell.swift */,
 			);
-			path = PinVC;
+			path = Pin;
 			sourceTree = "<group>";
 		};
 		05AF89722D436901009D629C /* Swaps */ = {
 			isa = PBXGroup;
 			children = (
-				05AF89752D437073009D629C /* SwapViewController.swift */,
-				05AF89732D436920009D629C /* SwapManager.swift */,
-				3767E2AB2E157FC40017BB67 /* BoltzSwiftSDK.swift */,
-				37CC82FF2D8C1EAA005E791D /* BoltzRefund.swift */,
-				37AAC5F72D8A6986008E6363 /* BoltzAPI.swift */,
-				052EC7472D63254B00170FE4 /* WebSocketManager.swift */,
-				057F746D2E696DCE00E5CCB3 /* SwapVCLanguage.swift */,
+				057B42EB2F5ABABC00BA5C44 /* SwapVC */,
+				057B42EF2F5AD5E900BA5C44 /* SwapStatusVC */,
+				057B42EE2F5AD5CE00BA5C44 /* Swap Manager */,
+				05B30E2D2E26281200CF10EC /* Swap.swift */,
 			);
 			path = Swaps;
 			sourceTree = "<group>";
@@ -611,15 +714,12 @@
 		05B30E212E2542B300CF10EC /* SendVC */ = {
 			isa = PBXGroup;
 			children = (
-				0579B2702A0530F80007891F /* SendViewController.swift */,
-				053021FF2E7803B700B23226 /* SendVCTextFields.swift */,
-				052171312CB430B8006C5663 /* SendVCLanguage.swift */,
-				05F1FB5D2C33DD08004AE14F /* QRCodeScanner.swift */,
+				051AB88C2F5E8F8E00DFC39F /* Send */,
+				051AB88D2F5E8F9F00DFC39F /* Confirm */,
 				055403682CC14FC0006F27CA /* SendLNURL.swift */,
 				05EB5C9F2F4D834300FF2157 /* SendURI.swift */,
 				05F1FB5F2C33E043004AE14F /* SendOnchain.swift */,
 				05F1FB612C33E1CD004AE14F /* SendLightning.swift */,
-				05F1FB632C341852004AE14F /* SendSwitch.swift */,
 			);
 			path = SendVC;
 			sourceTree = "<group>";
@@ -631,7 +731,7 @@
 				05906E9F2C43C4B20053F7DB /* ReceiveOnchain.swift */,
 				05906EA12C43C54A0053F7DB /* ReceiveLightning.swift */,
 				0554035E2CB82B28006F27CA /* ReceiveVCLanguage.swift */,
-				05D417962CC930B900B87745 /* ReceiveQRScanner.swift */,
+				057C46EC2F84BA3C0045C906 /* OnchainAddress.swift */,
 			);
 			path = ReceiveVC;
 			sourceTree = "<group>";
@@ -650,6 +750,7 @@
 				05A256542D1155B4009EDC7A /* BittrWidget */,
 				05A2564F2D1155B4009EDC7A /* Frameworks */,
 				05C3C08229CCB55600C1E695 /* Products */,
+				37636CD92F902FFE0073329D /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -669,28 +770,27 @@
 			children = (
 				3777A5622E4BE064005D40C1 /* environment.txt */,
 				05ECDAAA2B249768002A410D /* bittr.entitlements */,
-				05A8BD752B750422002F0282 /* CoreVC */,
-				05A8BD852B750F28002F0282 /* PinVC */,
+				05A8BD752B750422002F0282 /* Core */,
 				050B4BAF2A1BBB6400563F29 /* Signup */,
-				05D5D0E82A66835300A1E771 /* Lightning */,
-				05C3C0B429CCBFDD00C1E695 /* Helpers */,
-				05A2240F29E6C97000F9861F /* HomeVC */,
-				05A8BD842B750F12002F0282 /* TransactionVC */,
-				05A8BD832B750EE2002F0282 /* ProfitVC */,
-				05E299582A39CB1200FA0AEE /* BuyVC */,
+				05A8BD852B750F28002F0282 /* Pin */,
+				05A2240F29E6C97000F9861F /* Home */,
+				05A8BD842B750F12002F0282 /* Transaction */,
+				05A8BD832B750EE2002F0282 /* Profits */,
+				05E299582A39CB1200FA0AEE /* Buy */,
 				0579B26F2A0530DB0007891F /* Move, Send, Receive */,
-				05F8DC5829F2B436008052B5 /* InfoVC */,
-				05F8DC5929F2B449008052B5 /* SettingsVC */,
-				05F31CC12B88008E00AAA342 /* QuestionVC */,
-				05E4834E2D290482007A5834 /* ValueVC */,
+				05F8DC5829F2B436008052B5 /* Academy */,
+				05F8DC5929F2B449008052B5 /* Settings */,
+				05F31CC12B88008E00AAA342 /* Question */,
+				05E4834E2D290482007A5834 /* Value */,
 				05AF89722D436901009D629C /* Swaps */,
+				057B42E72F5A9FD400BA5C44 /* Notifications */,
 				052E98C02F1638F2000035A8 /* Extensions */,
+				05C3C0B429CCBFDD00C1E695 /* Helpers */,
 				05D5D0E62A66825000A1E771 /* BitcoinManager.swift */,
 				05546D282F35B86700512129 /* BDKManager.swift */,
 				05980B572A46F8DA001F312F /* CacheManager.swift */,
 				05622A682DB61E3700D91066 /* AlertManager.swift */,
 				05622A6A2DB8BA3000D91066 /* CallsManager.swift */,
-				05546CF42F2A337600512129 /* NotificationManager.swift */,
 				051DDEF82C6B185C0002CF2D /* Colors.swift */,
 				052171252CB41577006C5663 /* Language.swift */,
 				05C3C08429CCB55600C1E695 /* AppDelegate.swift */,
@@ -724,71 +824,59 @@
 		05C3C0B429CCBFDD00C1E695 /* Helpers */ = {
 			isa = PBXGroup;
 			children = (
+				379160592E1D7C6600024560 /* Bip39Words.swift */,
+				379A8C5D2D81849D00C871C5 /* BitcoinMessage.swift */,
+				05D5D0E92A66836300A1E771 /* LightningStorage.swift */,
+				05A965C12A6FBE1F00265BE6 /* LDKNodeError.swift */,
+				05117AB42E979E3300A5E4E6 /* BDKErrors.swift */,
 				37A484BB2E4B7BA70027A348 /* EnvironmentConfig.swift */,
 				05980B532A46F7E4001F312F /* BittrWallet.swift */,
-				05980B512A46F76E001F312F /* IbanEntity.swift */,
 				0577C3F82AFA28180047A3DC /* BittrService.swift */,
 				051BE0872B641D41009CED5B /* Reachability.swift */,
-				052DC6922AA853B700CD59B0 /* Transaction.swift */,
-				05B30E2D2E26281200CF10EC /* Swap.swift */,
 				059704A62E43514F00B56690 /* BitcoinValue.swift */,
 				05117B9D2EDEC6AA00A5E4E6 /* Log.swift */,
 			);
 			path = Helpers;
 			sourceTree = "<group>";
 		};
-		05D5D0E82A66835300A1E771 /* Lightning */ = {
-			isa = PBXGroup;
-			children = (
-				379160592E1D7C6600024560 /* Bip39Words.swift */,
-				379A8C5D2D81849D00C871C5 /* BitcoinMessage.swift */,
-				05D5D0E92A66836300A1E771 /* LightningStorage.swift */,
-				05D5D0EB2A66843B00A1E771 /* FileManager+Extensions.swift */,
-				06A1B0012A6FBE1F00265BE6 /* LDKGraphResync.c */,
-				06A1B0022A6FBE1F00265BE6 /* LDKGraphResync.h */,
-				05A965C12A6FBE1F00265BE6 /* MondayError.swift */,
-				05117AB42E979E3300A5E4E6 /* BDKErrors.swift */,
-			);
-			path = Lightning;
-			sourceTree = "<group>";
-		};
-		05E299582A39CB1200FA0AEE /* BuyVC */ = {
+		05E299582A39CB1200FA0AEE /* Buy */ = {
 			isa = PBXGroup;
 			children = (
 				053190E729FEE4EC0072CE76 /* BuyViewController.swift */,
 				05E299592A39CB3700FA0AEE /* IbanCollectionViewCell.swift */,
 				05BFCEB82A3B1A1100565E2A /* RegisterIbanViewController.swift */,
+				05980B512A46F76E001F312F /* IbanEntity.swift */,
 			);
-			path = BuyVC;
+			path = Buy;
 			sourceTree = "<group>";
 		};
-		05E4834E2D290482007A5834 /* ValueVC */ = {
+		05E4834E2D290482007A5834 /* Value */ = {
 			isa = PBXGroup;
 			children = (
 				05E4834F2D29049D007A5834 /* ValueViewController.swift */,
 				05CF0FE52D32557300DF2D9F /* GraphView.swift */,
 			);
-			path = ValueVC;
+			path = Value;
 			sourceTree = "<group>";
 		};
-		05F31CC12B88008E00AAA342 /* QuestionVC */ = {
+		05F31CC12B88008E00AAA342 /* Question */ = {
 			isa = PBXGroup;
 			children = (
 				05F31CC22B88009E00AAA342 /* QuestionViewController.swift */,
 			);
-			path = QuestionVC;
+			path = Question;
 			sourceTree = "<group>";
 		};
-		05F8DC5829F2B436008052B5 /* InfoVC */ = {
+		05F8DC5829F2B436008052B5 /* Academy */ = {
 			isa = PBXGroup;
 			children = (
 				058B2FD22EE9A7F40010693D /* Article */,
 				05117AD42EA381A400A5E4E6 /* Academy */,
 			);
-			path = InfoVC;
+			path = Academy;
 			sourceTree = "<group>";
 		};
-		05F8DC5929F2B449008052B5 /* SettingsVC */ = {
+		05F8DC5929F2B449008052B5 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
 				05F8DC5C29F2B46A008052B5 /* SettingsViewController.swift */,
@@ -798,7 +886,16 @@
 				0564B2432B5FEF0E001ECCF0 /* DeviceViewController.swift */,
 				052E98CF2F1DFB37000035A8 /* DeviceTableViewCell.swift */,
 			);
-			path = SettingsVC;
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		37636CD92F902FFE0073329D /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				06A1B0012A6FBE1F00265BE6 /* bittr/Lightning/LDKGraphResync.c */,
+				06A1B0052A6FBE1F00265BE6 /* libsqlite3.tbd */,
+			);
+			name = "Recovered References";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -830,7 +927,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 05C3C0AB29CCB55800C1E695 /* Build configuration list for PBXNativeTarget "bittr" */;
 			buildPhases = (
-				37A484C02E4BAF9A0027A348 /* ShellScript */,
 				05C3C07D29CCB55600C1E695 /* Sources */,
 				05C3C07E29CCB55600C1E695 /* Frameworks */,
 				05C3C07F29CCB55600C1E695 /* Resources */,
@@ -993,25 +1089,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		37A484C02E4BAF9A0027A348 /* ShellScript */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			outputFileListPaths = (
-				"",
-			);
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "#!/bin/bash\n\n# Script to set environment based on git branch\n# This script should be run as a build phase in Xcode\n\n# Get the current branch name\nBRANCH_NAME=$(git rev-parse --abbrev-ref HEAD)\n\n# Set environment based on branch\nif [[ \"$BRANCH_NAME\" == \"develop\" || \"$BRANCH_NAME\" == \"upgrade\" ]]; then\n    echo \"Setting environment to PRODUCTION for branch: $BRANCH_NAME\"\n    ENVIRONMENT=\"production\"\n    BUNDLE_ID=\"com.bittr.bittr\"\n    APP_NAME=\"bittr\"\n    WIDGET_BUNDLE_ID=\"com.bittr.bittr.BittrWidget\"\nelse\n    echo \"Setting environment to DEVELOPMENT for branch: $BRANCH_NAME\"\n    ENVIRONMENT=\"development\"\n    BUNDLE_ID=\"com.bittr.bittrRegtest\"\n    APP_NAME=\"bittrRegtest\"\n    WIDGET_BUNDLE_ID=\"com.bittr.bittr-regtest.BittrWidget\"\nfi\n\n# Use SRCROOT if available (Xcode build), otherwise use current directory\nTARGET_DIR=\"${SRCROOT:-$(pwd)}/bittr\"\n\n# Create a simple environment file that can be read at runtime\necho \"$ENVIRONMENT\" > \"$TARGET_DIR/environment.txt\"\n\n# Modify the Info.plist file directly\nINFO_PLIST=\"$TARGET_DIR/Info.plist\"\n\nif [ -f \"$INFO_PLIST\" ]; then\n    # Use PlistBuddy to modify the Info.plist\n    /usr/libexec/PlistBuddy -c \"Set :CFBundleIdentifier $BUNDLE_ID\" \"$INFO_PLIST\" 2>/dev/null || true\n    /usr/libexec/PlistBuddy -c \"Set :CFBundleDisplayName $APP_NAME\" \"$INFO_PLIST\" 2>/dev/null || true\n    /usr/libexec/PlistBuddy -c \"Set :CFBundleName $APP_NAME\" \"$INFO_PLIST\" 2>/dev/null || true\n    /usr/libexec/PlistBuddy -c \"Set :ENVIRONMENT $ENVIRONMENT\" \"$INFO_PLIST\" 2>/dev/null || true\n    \n    echo \"Modified Info.plist with new bundle ID and app name\"\nelse\n    echo \"Warning: Info.plist not found at $INFO_PLIST\"\nfi\n\n# Only modify the Xcode project file when running manually (not as a build phase)\nif [ -z \"$SRCROOT\" ]; then\n    # Also modify the Xcode project file to update INFOPLIST_KEY_CFBundleDisplayName\n    PROJECT_FILE=\"$(pwd)/bittr.xcodeproj/project.pbxproj\"\n    \n    if [ -f \"$PROJECT_FILE\" ]; then\n        # Use sed to replace the INFOPLIST_KEY_CFBundleDisplayName value (handle both quoted and unquoted)\n        sed -i '' \"s/INFOPLIST_KEY_CFBundleDisplayName = bittrRegtest;]*;/INFOPLIST_KEY_CFBundleDisplayName = bittrRegtest;/g\" \"$PROJECT_FILE\"\n        echo \"Modified project.pbxproj with new app name: $APP_NAME\"\n        \n        # Update the BittrWidget bundle identifier (handle both quoted and unquoted)\n        sed -i '' \"s/PRODUCT_BUNDLE_IDENTIFIER = \\\"com\\.bittr\\.bittr[^.]*\\.BittrWidget\\\"/PRODUCT_BUNDLE_IDENTIFIER = \\\"$WIDGET_BUNDLE_ID\\\"/g\" \"$PROJECT_FILE\"\n        sed -i '' \"s/PRODUCT_BUNDLE_IDENTIFIER = com\\.bittr\\.bittr[^.]*\\.BittrWidget;/PRODUCT_BUNDLE_IDENTIFIER = $WIDGET_BUNDLE_ID;/g\" \"$PROJECT_FILE\"\n        echo \"Modified project.pbxproj with new widget bundle ID: $WIDGET_BUNDLE_ID\"\n    else\n        echo \"Warning: project.pbxproj not found at $PROJECT_FILE\"\n    fi\nelse\n    echo \"Running as build phase - skipping project file modifications\"\nfi\n\necho \"Environment set to: $ENVIRONMENT\"\necho \"Bundle ID set to: $BUNDLE_ID\"\necho \"App name set to: $APP_NAME\"\necho \"Widget Bundle ID set to: $WIDGET_BUNDLE_ID\"\n";
-		};
 		BDB9C584C6434C5EA1249EE8 /* Upload Debug Symbols to Sentry */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -1042,10 +1119,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				05EB5C9A2F4D807C00FF2157 /* CGFloat.swift in Sources */,
+				057B42ED2F5ABCA200BA5C44 /* SendableAmount.swift in Sources */,
 				05C3C08529CCB55600C1E695 /* AppDelegate.swift in Sources */,
-				05D417972CC930C400B87745 /* ReceiveQRScanner.swift in Sources */,
 				05F8DC5729EEBFA1008052B5 /* HistoryTableViewCell.swift in Sources */,
-				05E7434F2A357AB6007755A2 /* Transfer3ViewController.swift in Sources */,
+				05E7434F2A357AB6007755A2 /* Transfer4ViewController.swift in Sources */,
+				057C46ED2F84BA400045C906 /* OnchainAddress.swift in Sources */,
 				053190E829FEE4EC0072CE76 /* BuyViewController.swift in Sources */,
 				3767E2AC2E157FCA0017BB67 /* BoltzSwiftSDK.swift in Sources */,
 				05F8DC5D29F2B46A008052B5 /* SettingsViewController.swift in Sources */,
@@ -1064,7 +1142,7 @@
 				05A8BD822B750A8F002F0282 /* ResetApp.swift in Sources */,
 				05117AF92EAB74A100A5E4E6 /* Image.swift in Sources */,
 				052E98C22F1638FF000035A8 /* UIViewController.swift in Sources */,
-				05F1FB5E2C33DD08004AE14F /* QRCodeScanner.swift in Sources */,
+				05F1FB5E2C33DD08004AE14F /* AddressParsing.swift in Sources */,
 				05FD58C52A2A0B0E00CDFEF9 /* Signup7ViewController.swift in Sources */,
 				37AAC5F82D8A6988008E6363 /* BoltzAPI.swift in Sources */,
 				05117AD82EA7328500A5E4E6 /* Component.swift in Sources */,
@@ -1077,7 +1155,7 @@
 				056911112BC3E16800BD047B /* SyncingStatus.swift in Sources */,
 				050B4BB52A1BC96300563F29 /* Signup2ViewController.swift in Sources */,
 				051D77912A9DF8E3002107C0 /* Restore2ViewController.swift in Sources */,
-				05C5A0EF2A334E30004CC671 /* Transfer2ViewController.swift in Sources */,
+				05C5A0EF2A334E30004CC671 /* Transfer3ViewController.swift in Sources */,
 				058B85D02CEDCAF300625A14 /* PinCollectionViewCell.swift in Sources */,
 				052171282CB416EA006C5663 /* HomeVCLanguage.swift in Sources */,
 				051DDEF92C6B185C0002CF2D /* Colors.swift in Sources */,
@@ -1101,22 +1179,25 @@
 				058B2FBD2EE7DE5E0010693D /* SignupSetArticle.swift in Sources */,
 				05EB5C9C2F4D814300FF2157 /* String.swift in Sources */,
 				05B30E2E2E26281200CF10EC /* Swap.swift in Sources */,
+				057B42E92F5AA20E00BA5C44 /* SwapStatusViewController.swift in Sources */,
 				052171262CB4157E006C5663 /* Language.swift in Sources */,
 				05A8BD8C2B7513B7002F0282 /* FetchAndPrint.swift in Sources */,
 				053190EE29FEE7C90072CE76 /* ArticleViewController.swift in Sources */,
 				052EC7482D63254B00170FE4 /* WebSocketManager.swift in Sources */,
 				05CF0FE62D32557300DF2D9F /* GraphView.swift in Sources */,
 				05AF89742D436920009D629C /* SwapManager.swift in Sources */,
+				051AB88F2F5E8FB400DFC39F /* ConfirmLanguage.swift in Sources */,
 				37CC83002D8C1EAF005E791D /* BoltzRefund.swift in Sources */,
 				05546D292F35B86E00512129 /* BDKManager.swift in Sources */,
 				05EB5CA22F4D846D00FF2157 /* Int.swift in Sources */,
-				05A965C22A6FBE1F00265BE6 /* MondayError.swift in Sources */,
+				05A965C22A6FBE1F00265BE6 /* LDKNodeError.swift in Sources */,
 				05E2995A2A39CB3700FA0AEE /* IbanCollectionViewCell.swift in Sources */,
-				05D5D0EC2A66843B00A1E771 /* FileManager+Extensions.swift in Sources */,
+				05D5D0EC2A66843B00A1E771 /* FileManager.swift in Sources */,
 				05BFCEB92A3B1A1100565E2A /* RegisterIbanViewController.swift in Sources */,
 				05117AF12EAA1A0500A5E4E6 /* OneLessonViewController.swift in Sources */,
 				052171322CB430BC006C5663 /* SendVCLanguage.swift in Sources */,
 				0579B2732A0531470007891F /* ReceiveViewController.swift in Sources */,
+				051AB88B2F5E816B00DFC39F /* ConfirmSendViewController.swift in Sources */,
 				05117AF52EAA31C300A5E4E6 /* Button.swift in Sources */,
 				05980B582A46F8DA001F312F /* CacheManager.swift in Sources */,
 				3791605A2E1D7C6A00024560 /* Bip39Words.swift in Sources */,
@@ -1134,23 +1215,23 @@
 				0595AB092B2EE7E900375498 /* WebsiteViewController.swift in Sources */,
 				058FA76D2E5EAB26001A68DA /* BackgroundSync.swift in Sources */,
 				0521712A2CB41B1A006C5663 /* TransactionVCLanguage.swift in Sources */,
-				05A8BD772B750446002F0282 /* IntroAnimation.swift in Sources */,
 				059704A72E43515300B56690 /* BitcoinValue.swift in Sources */,
 				055CC0F72A28ABB80000200A /* Signup4ViewController.swift in Sources */,
+				057F63722F62716200CE1B3E /* Event.swift in Sources */,
 				052DC6932AA853B700CD59B0 /* Transaction.swift in Sources */,
 				053021AC2E7017A400B23226 /* CoreVCLanguage.swift in Sources */,
 				05A8BD8A2B750FAF002F0282 /* LoadWalletData.swift in Sources */,
 				05F31CC52B8802DB00AAA342 /* LaunchQuestion.swift in Sources */,
 				051D77932A9DFCCE002107C0 /* Restore3ViewController.swift in Sources */,
 				05980B542A46F7E4001F312F /* BittrWallet.swift in Sources */,
-				05BFCEB72A3B113E00565E2A /* Transfer15ViewController.swift in Sources */,
+				05BFCEB72A3B113E00565E2A /* Transfer2ViewController.swift in Sources */,
 				05117AB52E979E3D00A5E4E6 /* BDKErrors.swift in Sources */,
 				05F1FB602C33E043004AE14F /* SendOnchain.swift in Sources */,
 				053190EA29FEE4F80072CE76 /* MoveViewController.swift in Sources */,
 				05C3C0B629CCBFED00C1E695 /* CoreViewController.swift in Sources */,
 				05A8BD7E2B7509BD002F0282 /* StartLightning.swift in Sources */,
 				05D5D0EA2A66836300A1E771 /* LightningStorage.swift in Sources */,
-				06A1B0032A6FBE1F00265BE6 /* LDKGraphResync.c in Sources */,
+				06A1B0032A6FBE1F00265BE6 /* bittr/Lightning/LDKGraphResync.c in Sources */,
 				05622A692DB61E3B00D91066 /* AlertManager.swift in Sources */,
 				058B2FD42EE9B5A70010693D /* URIs.swift in Sources */,
 				05117AF32EAA2B2E00A5E4E6 /* Label.swift in Sources */,
@@ -1161,6 +1242,8 @@
 				05117ADC2EA7333B00A5E4E6 /* Lesson.swift in Sources */,
 				050B4BB12A1BBB9600563F29 /* SignupViewController.swift in Sources */,
 				05A2241129E6C98100F9861F /* HomeViewController.swift in Sources */,
+				054D42DF2F7B739E00599720 /* AnimationViewController.swift in Sources */,
+				05FD3AFC2F5EB92A00974FEA /* ScannerViewController.swift in Sources */,
 				05E305372F517F56003DE7CF /* ReloadWallet.swift in Sources */,
 				05117B9E2EDEC6AC00A5E4E6 /* Log.swift in Sources */,
 				05117AE02EA73B6B00A5E4E6 /* LevelTableViewCell.swift in Sources */,
@@ -1423,7 +1506,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = bittr/bittr.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 160;
+				CURRENT_PROJECT_VERSION = 167;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 86MNNX5ZSA;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1466,7 +1549,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = bittr/bittr.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 160;
+				CURRENT_PROJECT_VERSION = 167;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 86MNNX5ZSA;
 				GENERATE_INFOPLIST_FILE = YES;

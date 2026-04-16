@@ -19,6 +19,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // If using a storyboard, the `window` property will automatically be initialized and attached to the scene.
         // This delegate does not imply the connecting scene or session are new (see `application:configurationForConnectingSceneSession` instead).
         guard let _ = (scene as? UIWindowScene) else { return }
+        CacheManager.cleanupLegacyImageCacheIfNeeded()
         
         // Handle URIs when app is launched from a completely killed state
         if !connectionOptions.urlContexts.isEmpty {
@@ -72,15 +73,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         
         DispatchQueue.global(qos: .background).async {
             if BitcoinManager.shared.status()?.isRunning == true {
-                Log.info("Will sync LDK node upon entering foreground.")
-                try? BitcoinManager.shared.syncWallets()
-                
-                // Check peer connection.
+                Log.info("Check peer connection upon entering foreground.")
                 if !isConnectedToPeer() {
                     Task {
                         _ = await BitcoinManager.shared.connectToLightningPeer()
                     }
                 }
+            } else {
+                Log.info("Node not running upon entering foreground.")
             }
         }
     }

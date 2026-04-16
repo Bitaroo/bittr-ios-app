@@ -94,6 +94,13 @@ extension BitcoinManager {
         // Synchronize the wallet with the blockchain, ensuring transaction data is up to date.
         
         DispatchQueue.global(qos: .background).async {
+            guard self.bdkWallet != nil else {
+                Log.info("BDK sync skipped: wallet not initialized.")
+                self.bdkWalletIsScanning = false
+                completion(false)
+                return
+            }
+
             // Check Electrum Client.
             if self.electrumClient == nil {
                 do {
@@ -138,7 +145,13 @@ extension BitcoinManager {
             
             // Apply update to BDK wallet.
             do {
-                try self.bdkWallet!.applyUpdate(update: update)
+                guard let wallet = self.bdkWallet else {
+                    Log.info("BDK sync aborted: wallet reset during sync.")
+                    self.bdkWalletIsScanning = false
+                    completion(false)
+                    return
+                }
+                try wallet.applyUpdate(update: update)
             } catch {
                 self.handleError(error: error, row: 243)
                 self.bdkWalletIsScanning = false
@@ -148,7 +161,13 @@ extension BitcoinManager {
             
             // Persist wallet changes.
             do {
-                let _ = try self.bdkWallet!.persist(connection: self.connection!)
+                guard let wallet = self.bdkWallet, let connection = self.connection else {
+                    Log.info("BDK persist skipped: wallet/connection reset during sync.")
+                    self.bdkWalletIsScanning = false
+                    completion(false)
+                    return
+                }
+                let _ = try wallet.persist(connection: connection)
             } catch {
                 self.handleError(error: error, row: 250)
             }
@@ -162,6 +181,14 @@ extension BitcoinManager {
     }
     
     func lightSyncBdkWallet() -> Bool {
+        guard self.bdkWallet != nil else {
+            Log.info("Light BDK sync skipped: wallet not initialized.")
+            return false
+        }
+        guard self.electrumClient != nil else {
+            Log.info("Light BDK sync skipped: electrum client not initialized.")
+            return false
+        }
         
         // Create sync request.
         let syncRequest:SyncRequest
@@ -194,7 +221,11 @@ extension BitcoinManager {
         
         // Persist update to wallet.
         do {
-            _ = try self.bdkWallet!.persist(connection: self.connection!)
+            guard let connection = self.connection else {
+                Log.info("Light BDK persist skipped: connection not initialized.")
+                return false
+            }
+            _ = try self.bdkWallet!.persist(connection: connection)
         } catch {
             self.handleError(error: error, row: 603)
         }
@@ -272,5 +303,15 @@ extension BitcoinManager {
             // Could not generate mnemonic.
             return false
         }
+    }
+    
+    func getBittrAddress() -> String {
+        let bittrAddress = self.bdkWallet!.peekAddress(keychain: .external, index: 0).address.description
+        return bittrAddress
+    }
+    
+    func getAddress(atIndex:Int) -> String {
+        let thisAddress = self.bdkWallet!.peekAddress(keychain: .external, index: UInt32(atIndex)).address.description
+        return thisAddress
     }
 }

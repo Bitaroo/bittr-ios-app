@@ -11,139 +11,86 @@ extension ReceiveViewController {
     
     func setBasicStyling() {
         
-        // Button titles
-        self.copyAddressButton.setTitle("", for: .normal)
-        self.bothCopyAddressButton.setTitle("", for: .normal)
-        self.refreshButton.setTitle("", for: .normal)
-        self.regularButton.setTitle("", for: .normal)
-        self.bothButton.setTitle("", for: .normal)
-        self.instantButton.setTitle("", for: .normal)
-        self.contentBackgroundButton.setTitle("", for: .normal)
-        self.invoiceButton.setTitle("", for: .normal)
-        self.copyInvoiceButton.setTitle("", for: .normal)
-        self.scanQrButton.setTitle("", for: .normal)
-        self.qrScannerBackgroundButton.setTitle("", for: .normal)
-        self.lnurlButton.setTitle("", for: .normal)
-        self.lnurlCopyButton.setTitle("", for: .normal)
-        self.btcButton.setTitle("", for: .normal)
-        
-        // Corner radii
-        self.qrView.layer.cornerRadius = 13
-        self.bothQrView.layer.cornerRadius = 13
+        // Generic
+        self.yellowCard.layer.cornerRadius = 13
+        self.yellowCard.setShadow()
+        self.qrWhiteView.layer.cornerRadius = 8
+        self.qrWhiteView.setShadow()
         self.addressView.layer.cornerRadius = 8
-        self.bothAddressView.layer.cornerRadius = 8
+        self.addressView.setShadow()
+        
+        // Cards
+        self.copyCard.layer.cornerRadius = 8
+        self.copyCard.setShadow()
+        self.refreshCard.layer.cornerRadius = 8
+        self.refreshCard.setShadow()
+        self.editCard.layer.cornerRadius = 8
+        self.editCard.setShadow()
+        self.moreCard.layer.cornerRadius = 8
+        self.moreCard.setShadow()
+        
+        // Amount and description
+        self.btcView.layer.cornerRadius = 8
+        self.btcView.setShadow()
         self.bothAmountView.layer.cornerRadius = 8
         self.bothDescriptionView.layer.cornerRadius = 8
-        self.createView.layer.cornerRadius = 8
-        self.lnConfirmationQRView.layer.cornerRadius = 13
-        self.lnConfirmationAddressView.layer.cornerRadius = 8
-        self.lnurlQrView.layer.cornerRadius = 13
-        self.scannerView.layer.cornerRadius = 13
-        self.qrScannerCloseView.layer.cornerRadius = 13
-        self.spinnerBox.layer.cornerRadius = 13
-        self.viewRegular.layer.cornerRadius = 8
-        self.viewBoth.layer.cornerRadius = 8
-        self.viewInstant.layer.cornerRadius = 8
-        self.viewLnurl.layer.cornerRadius = 8
-        self.lnurlQRBackground.layer.cornerRadius = 13
-        self.lnurlAddressBackground.layer.cornerRadius = 8
-        self.btcView.layer.cornerRadius = 8
         
-        // Selection view
-        self.viewBoth.setShadow()
-        self.viewBoth.layer.shadowOpacity = 0.1
-        self.viewRegular.setShadow()
-        self.viewRegular.layer.shadowOpacity = 0
-        self.viewInstant.setShadow()
-        self.viewInstant.layer.shadowOpacity = 0
-        self.viewLnurl.setShadow()
-        self.viewLnurl.layer.shadowOpacity = 0
-        
-        // Receivable sats label
-        self.qrView.setShadow()
-        self.bothQrView.setShadow()
-        self.lnConfirmationQRView.setShadow()
-        self.lnurlQRBackground.setShadow()
-        self.btcView.setShadow()
+        // Button titles
+        self.contentBackgroundButton.setTitle("", for: .normal)
+        self.btcButton.setTitle("", for: .normal)
+        self.copyButton.setTitle("", for: .normal)
+        self.refreshButton.setTitle("", for: .normal)
+        self.editButton.setTitle("", for: .normal)
+        self.moreButton.setTitle("", for: .normal)
+        self.addressViewButton.setTitle("", for: .normal)
+        self.questionButton.setTitle("", for: .normal)
     }
     
     func setWords() {
         
-        self.labelRegular.text = Language.getWord(withID: "regular")
-        self.labelBoth.text = Language.getWord(withID: "both")
-        self.labelInstant.text = Language.getWord(withID: "instant")
-        self.labelUrl.text = Language.getWord(withID: "url")
-        self.subtitleRegular.text = Language.getWord(withID: "thisisanaddress")
-        self.subtitleBoth.text = Language.getWord(withID: "subtitleboth")
-        self.bothAmountTextField.placeholder = Language.getWord(withID: "insatoshis")
-        self.createInvoiceLabel.text = Language.getWord(withID: "createinvoice")
-        self.qrScannerLabel.text = Language.getWord(withID: "lnurlscannerlabel")
-        self.qrScannerCloseLabel.text = Language.getWord(withID: "close")
-        self.bothAmountLabel.text = Language.getWord(withID: "bothamountlabel")
-        self.spinnerLabel.text = Language.getWord(withID: "handlinglnurl")
+        self.copyLabel.text = Language.getWord(withID: "copy")
+        self.refreshLabel.text = Language.getWord(withID: "refresh")
+        self.editLabel.text = Language.getWord(withID: "receiveamount")
+        self.moreLabel.text = Language.getWord(withID: "more")
         
     }
     
     func changeColors() {
         
-        // View
+        // Generic
         self.view.backgroundColor = Colors.getColor("yelloworblue1")
-        
-        // Switch
-        self.viewRegular.backgroundColor = Colors.getColor("white0.7orblue2")
-        self.viewBoth.backgroundColor = Colors.getColor("whiteorblue3")
-        self.viewInstant.backgroundColor = Colors.getColor("white0.7orblue2")
-        self.viewLnurl.backgroundColor = Colors.getColor("white0.7orblue2")
-        self.labelRegular.textColor = Colors.getColor("blackorwhite")
-        self.labelInstant.textColor = Colors.getColor("blackorwhite")
-        self.labelBoth.textColor = Colors.getColor("blackorwhite")
-        self.labelUrl.textColor = Colors.getColor("blackorwhite")
-        self.iconLightning.tintColor = Colors.getColor("blackorwhite")
-        self.iconLnurl.tintColor = Colors.getColor("blackorwhite")
-        
-        // QR scanner
-        self.qrScannerView.backgroundColor = Colors.getColor("yelloworblue1")
-        
-        // Regular
-        self.addressView.backgroundColor = Colors.getColor("white0.7orblue2")
-        self.bothAddressView.backgroundColor = Colors.getColor("white0.7orblue2")
+        self.yellowCard.backgroundColor = Colors.getColor("yelloworblue2")
+        self.addressView.backgroundColor = Colors.getColor("whiteorblue3")
         self.addressLabel.textColor = Colors.getColor("blackorwhite")
-        self.bothAddressLabel.textColor = Colors.getColor("blackorwhite")
-        self.addressSpinner.color = Colors.getColor("blackorwhite")
-        self.addressCopy.tintColor = Colors.getColor("blackorwhite")
-        self.bothAddressCopy.tintColor = Colors.getColor("blackorwhite")
-        self.refreshIcon.tintColor = Colors.getColor("blackorwhite")
+        self.lowerAddressLabel.textColor = Colors.getColor("blackorwhite")
         self.btcView.backgroundColor = Colors.getColor("whiteorblue3")
         self.btcLabel.textColor = Colors.getColor("blackorwhite")
         
-        // LNURL
-        self.lnurlAddressBackground.backgroundColor = Colors.getColor("white0.7orblue2")
-        self.lnurlAddressLabel.textColor = Colors.getColor("blackorwhite")
-        self.lnurlCopyIcon.tintColor = Colors.getColor("blackorwhite")
-        
-        // Subtitle
-        self.subtitleRegular.textColor = Colors.getColor("blackorwhite")
+        // Cards
+        self.copyCard.backgroundColor = Colors.getColor("white0.7orblue3")
+        self.copyLabel.textColor = Colors.getColor("blackorwhite")
+        self.copyIcon.tintColor = Colors.getColor("blackorwhite")
+        self.refreshCard.backgroundColor = Colors.getColor("white0.7orblue3")
+        self.refreshLabel.textColor = Colors.getColor("blackorwhite")
+        self.refreshIcon.tintColor = Colors.getColor("blackorwhite")
+        self.editCard.backgroundColor = Colors.getColor("white0.7orblue3")
+        self.editLabel.textColor = Colors.getColor("blackorwhite")
+        self.editIcon.tintColor = Colors.getColor("blackorwhite")
+        self.moreCard.backgroundColor = Colors.getColor("white0.7orblue3")
+        self.moreLabel.textColor = Colors.getColor("blackorwhite")
+        self.moreIcon.tintColor = Colors.getColor("blackorwhite")
         
         // Instant
-        self.bothAmountLabel.textColor = Colors.getColor("blackoryellow")
-        self.bothAmountView.backgroundColor = Colors.getColor("white0.7orblue2")
-        self.bothDescriptionView.backgroundColor = Colors.getColor("white0.7orblue2")
+        self.bothAmountView.backgroundColor = Colors.getColor("white0.7orblue1")
+        self.bothDescriptionView.backgroundColor = Colors.getColor("white0.7orblue1")
         self.bothAmountTextField.attributedPlaceholder = NSAttributedString(
-            string: Language.getWord(withID: "amountinsatoshis"),
+            string: Language.getWord(withID: "receiveenteramount"),
             attributes: [NSAttributedString.Key.foregroundColor: Colors.getColor("grey2orwhite0.7")]
         )
         self.bothDescriptionTextField.attributedPlaceholder = NSAttributedString(
-            string: Language.getWord(withID: "description"),
+            string: Language.getWord(withID: "receiveenterdescription"),
             attributes: [NSAttributedString.Key.foregroundColor: Colors.getColor("grey2orwhite0.7")]
         )
         self.bothAmountTextField.textColor = Colors.getColor("blackorwhite")
-        self.lnurlQrView.backgroundColor = Colors.getColor("whiteorblue3")
-        self.scanQrImage.tintColor = Colors.getColor("blackorwhite")
-        
-        // Instant confirmation
-        self.qrScannerLabel.textColor = Colors.getColor("blackorwhite")
-        self.lnConfirmationAddressView.backgroundColor = Colors.getColor("white0.7orblue2")
-        self.lnInvoiceLabel.textColor = Colors.getColor("blackorwhite")
-        self.lnInvoiceCopy.tintColor = Colors.getColor("blackorwhite")
     }
 }

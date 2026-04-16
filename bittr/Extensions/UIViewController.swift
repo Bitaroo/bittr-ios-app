@@ -10,15 +10,15 @@ import UIKit
 extension UIViewController {
     
     func checkInternetConnection() -> Bool {
-    // Check internet connection.
-    if !Reachability.isConnectedToNetwork() {
-        // User not connected to internet.
-        self.showAlert(presentingController: self, title: Language.getWord(withID: "checkyourconnection"), message: Language.getWord(withID: "trytoconnect"), buttons: [Language.getWord(withID: "okay")], actions: nil)
-        return false
-    } else {
-        return true
+        // Check internet connection.
+        if !Reachability.isConnectedToNetwork() {
+            // User not connected to internet.
+            self.showAlert(presentingController: self, title: Language.getWord(withID: "checkyourconnection"), message: Language.getWord(withID: "trytoconnect"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+            return false
+        } else {
+            return true
+        }
     }
-}
     
     func addHeader(iconLight:String, iconDark:String, title:String) {
         
@@ -43,6 +43,10 @@ extension UIViewController {
         } else {
             headerIcon.image = UIImage(named: iconLight)
         }
+        if headerIcon.image == nil {
+            headerIcon.image = UIImage(systemName: iconLight)
+            headerIcon.tintColor = Colors.getColor("whiteoryellow")
+        }
         headerIcon.clipsToBounds = false
         headerIcon.contentMode = .scaleAspectFit
         headerView.addSubview(headerIcon)
@@ -60,7 +64,7 @@ extension UIViewController {
         headerLabel.clipsToBounds = false
         headerLabel.font = UIFont(name: "Gilroy-Bold", size: 18)
         headerLabel.textColor = Colors.getColor("whiteoryellow")
-        headerLabel.text = title
+        headerLabel.text = title.lowercased()
         headerLabel.numberOfLines = 1
         headerLabel.textAlignment = .left
         headerLabel.lineBreakMode = .byTruncatingTail
@@ -124,7 +128,7 @@ extension UIViewController {
         
         let homeVC = self as? HomeViewController
         let swapVC = self as? SwapViewController
-        let transfer15VC = self as? Transfer15ViewController
+        let transfer15VC = self as? Transfer2ViewController
         let deviceVC = self as? DeviceViewController
         
         let current = UNUserNotificationCenter.current()
@@ -165,6 +169,19 @@ extension UIViewController {
                 }
             }
         }
+    }
+    
+    func getCorrectBitcoinValue(coreVC:CoreViewController) -> BitcoinValue {
+        
+        let bitcoinValue = BitcoinValue()
+        bitcoinValue.currentValue = coreVC.bittrWallet.valueInEUR ?? 0.0
+        if UserDefaults.standard.value(forKey: "currency") as? String == "CHF" {
+            bitcoinValue.currentValue = coreVC.bittrWallet.valueInCHF ?? 0.0
+            bitcoinValue.chosenCurrency = "CHF"
+            bitcoinValue.apiUrl = "https://getbittr.com/api/price/btc/historical/chf"
+        }
+        
+        return bitcoinValue
     }
     
 }

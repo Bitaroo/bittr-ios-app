@@ -7,12 +7,71 @@
 
 import UIKit
 import CoreImage.CIFilterBuiltins
-import CodeScanner
 import LDKNode
 import Sentry
-import AVFoundation
 
-class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMetadataOutputObjectsDelegate {
+class ReceiveViewController: UIViewController, UITextFieldDelegate {
+    
+    // Generic
+    @IBOutlet weak var yellowCard: UIView!
+    
+    // QR view
+    @IBOutlet weak var qrWhiteView: UIView!
+    @IBOutlet weak var qrImageView: UIImageView!
+    @IBOutlet weak var qrSpinner: UIActivityIndicatorView!
+    @IBOutlet weak var qrLogo: UIView!
+    @IBOutlet weak var qrLogoWidth: NSLayoutConstraint!
+    @IBOutlet weak var qrLogoHeight: NSLayoutConstraint!
+    
+    // Address view
+    @IBOutlet weak var addressView: UIView!
+    @IBOutlet weak var addressViewButton: UIButton!
+    @IBOutlet weak var boltStack: UIView!
+    @IBOutlet weak var boltStackWidth: NSLayoutConstraint! // 0 or 19
+    @IBOutlet weak var addressTitle: UILabel!
+    @IBOutlet weak var addressLabel: UILabel!
+    @IBOutlet weak var cardsStack: UIView!
+    @IBOutlet weak var iconQuestion: UIImageView!
+    @IBOutlet weak var questionButton: UIButton!
+    
+    // Lower address
+    @IBOutlet weak var lowerAddressStack: UIView!
+    @IBOutlet weak var lowerAddressStackHeight: NSLayoutConstraint!
+    @IBOutlet weak var lowerAddressLabel: UILabel!
+    
+    // Copy
+    @IBOutlet weak var copyIcon: UIImageView!
+    @IBOutlet weak var copyLabel: UILabel!
+    @IBOutlet weak var copyCard: UIView!
+    @IBOutlet weak var copyCardWidth: NSLayoutConstraint!
+    @IBOutlet weak var copyButton: UIButton!
+    
+    // Refresh
+    @IBOutlet weak var refreshStack: UIView!
+    @IBOutlet weak var refreshStackWidth: NSLayoutConstraint!
+    @IBOutlet weak var refreshCard: UIView!
+    @IBOutlet weak var refreshCardWidth: NSLayoutConstraint!
+    @IBOutlet weak var refreshIcon: UIImageView!
+    @IBOutlet weak var refreshLabel: UILabel!
+    @IBOutlet weak var refreshButton: UIButton!
+    
+    // Edit
+    @IBOutlet weak var editStack: UIView!
+    @IBOutlet weak var editStackWidth: NSLayoutConstraint!
+    @IBOutlet weak var editCard: UIView!
+    @IBOutlet weak var editCardWidth: NSLayoutConstraint!
+    @IBOutlet weak var editButton: UIButton!
+    @IBOutlet weak var editIcon: UIImageView!
+    @IBOutlet weak var editLabel: UILabel!
+    
+    // More
+    @IBOutlet weak var moreStack: UIView!
+    @IBOutlet weak var moreStackWidth: NSLayoutConstraint!
+    @IBOutlet weak var moreCard: UIView!
+    @IBOutlet weak var moreCardWidth: NSLayoutConstraint!
+    @IBOutlet weak var moreButton: UIButton!
+    @IBOutlet weak var moreIcon: UIImageView!
+    @IBOutlet weak var moreLabel: UILabel!
     
     // Main scroll view
     @IBOutlet weak var scrollView: UIScrollView!
@@ -20,76 +79,12 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
     @IBOutlet weak var scrollViewBottom: NSLayoutConstraint!
     @IBOutlet weak var contentView: UIView!
     @IBOutlet weak var contentViewHeight: NSLayoutConstraint!
-    @IBOutlet weak var centerViewBoth: UIView!
+    @IBOutlet weak var centerView: UIView!
     @IBOutlet weak var contentBackgroundButton: UIButton!
     
-    // Main - Switch stack
-    @IBOutlet weak var switchStack: UIView!
-    @IBOutlet weak var viewRegular: UIView!
-    @IBOutlet weak var labelRegular: UILabel!
-    @IBOutlet weak var regularButton: UIButton!
-    @IBOutlet weak var viewBoth: UIView!
-    @IBOutlet weak var labelBoth: UILabel!
-    @IBOutlet weak var bothButton: UIButton!
-    @IBOutlet weak var viewInstant: UIView!
-    @IBOutlet weak var labelInstant: UILabel!
-    @IBOutlet weak var iconLightning: UIImageView!
-    @IBOutlet weak var instantButton: UIButton!
-    @IBOutlet weak var lnurlStack: UIView!
-    @IBOutlet weak var lnurlStackWidth: NSLayoutConstraint!
-    @IBOutlet weak var viewLnurl: UIView!
-    @IBOutlet weak var labelUrl: UILabel!
-    @IBOutlet weak var iconLnurl: UIImageView!
-    @IBOutlet weak var lnurlButton: UIButton!
-    
-    // Main - Regular view
-    @IBOutlet weak var centerViewRegular: UIView!
-    @IBOutlet weak var centerViewRegularTrailing: NSLayoutConstraint!
-    @IBOutlet weak var subtitleRegular: UILabel!
-    @IBOutlet weak var qrView: UIView!
-    @IBOutlet weak var qrCodeImage: UIImageView!
-    @IBOutlet weak var qrCodeLogoView: UIView!
-    @IBOutlet weak var qrCodeSpinner: UIActivityIndicatorView!
-    @IBOutlet weak var addressView: UIView!
-    @IBOutlet weak var addressSpinner: UIActivityIndicatorView!
-    @IBOutlet weak var addressLabel: UILabel!
-    @IBOutlet weak var addressCopy: UIImageView!
-    @IBOutlet weak var copyAddressButton: UIButton!
-    @IBOutlet weak var refreshButton: UIButton!
-    @IBOutlet weak var refreshIcon: UIImageView!
-    
-    // Main - Instant view
-    @IBOutlet weak var centerViewInstant: UIView!
-    @IBOutlet weak var createView: UIView!
-    @IBOutlet weak var createInvoiceLabel: UILabel!
-    @IBOutlet weak var invoiceButton: UIButton!
-    @IBOutlet weak var lnurlQrView: UIView!
-    @IBOutlet weak var scanQrButton: UIButton!
-    @IBOutlet weak var scanQrImage: UIImageView!
-    
-    // Main - Both view
-    @IBOutlet weak var subtitleBoth: UILabel!
-    @IBOutlet weak var bothQrView: UIView!
-    @IBOutlet weak var bothAddressView: UIView!
-    @IBOutlet weak var bothQrCodeImage: UIImageView!
-    @IBOutlet weak var bothQrCodeLogoView: UIView!
-    @IBOutlet weak var bothQrCodeSpinner: UIActivityIndicatorView!
-    @IBOutlet weak var bothAddressLabel: UILabel!
-    @IBOutlet weak var bothCopyAddressButton: UIButton!
-    @IBOutlet weak var bothAddressCopy: UIImageView!
-    
-    // Main - LNURL view
-    @IBOutlet weak var lnurlQRBackground: UIView!
-    @IBOutlet weak var lnurlQRCode: UIImageView!
-    @IBOutlet weak var lnurlAddressBackground: UIView!
-    @IBOutlet weak var lnurlAddressLabel: UILabel!
-    @IBOutlet weak var lnurlCopyIcon: UIImageView!
-    @IBOutlet weak var lnurlCopyButton: UIButton!
-    
     // Amount view
-    @IBOutlet weak var amountAndDescriptionStack: UIView!
-    @IBOutlet weak var amountAndDescriptionStackHeight: NSLayoutConstraint! // 156 or 0
-    @IBOutlet weak var bothAmountLabel: UILabel!
+    @IBOutlet weak var amountStack: UIView!
+    @IBOutlet weak var amountStackHeight: NSLayoutConstraint!
     @IBOutlet weak var bothAmountView: UIView!
     @IBOutlet weak var bothAmountTextField: UITextField!
     @IBOutlet weak var bothAmountButton: UIButton!
@@ -104,35 +99,14 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
     @IBOutlet weak var bothDescriptionTextField: UITextField!
     @IBOutlet weak var bothDescriptionButton: UIButton!
     
-    // QR Scanner
-    @IBOutlet weak var qrScannerView: UIView!
-    @IBOutlet weak var scannerView: UIView!
-    @IBOutlet weak var qrScannerBackgroundButton: UIButton!
-    @IBOutlet weak var qrScannerLabel: UILabel!
-    @IBOutlet weak var qrScannerCloseView: UIView!
-    @IBOutlet weak var qrScannerCloseLabel: UILabel!
-    var captureSession: AVCaptureSession!
-    var previewLayer: AVCaptureVideoPreviewLayer!
-    var scannerWorks = false
-    
-    // Confirm invoice view
-    @IBOutlet weak var lnConfirmationQRView: UIView!
-    @IBOutlet weak var lnQRImage: UIImageView!
-    @IBOutlet weak var lnQRCodeLogoView: UIView!
-    @IBOutlet weak var lnConfirmationAddressView: UIView!
-    @IBOutlet weak var lnInvoiceLabel: UILabel!
-    @IBOutlet weak var lnInvoiceCopy: UIImageView!
-    @IBOutlet weak var copyInvoiceButton: UIButton!
-    
-    // LNURL spinner
-    @IBOutlet weak var spinnerView: UIView!
-    @IBOutlet weak var spinnerBox: UIView!
-    @IBOutlet weak var lnurlSpinner: UIActivityIndicatorView!
-    @IBOutlet weak var spinnerLabel: UILabel!
-    
     // Variables
     var coreVC:CoreViewController?
     var homeVC:HomeViewController?
+    
+    // Type
+    var currentType:TransactionType = .onchain
+    var currentCopyableText = ""
+    
     var keyboardIsActive = false
     var maximumReceivableLNSats:Int?
     var completedTransaction:Transaction?
@@ -148,12 +122,9 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
         super.viewDidLoad()
 
         // Text field delegates
+        self.bothDescriptionTextField.delegate = self
         self.bothAmountTextField.delegate = self
         self.bothAmountTextField.addDoneButton(target: self, returnaction: #selector(self.doneButtonTapped))
-        self.bothDescriptionTextField.delegate = self
-        
-        // Create QR code
-        self.resetQRs(resetAddress: false)
         
         // Set default currency to satoshis.
         self.selectSatsCurrency()
@@ -163,64 +134,336 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
         self.changeColors()
         self.setBasicStyling()
         self.addHeader(iconLight: "iconpiggywhite", iconDark: "iconpiggyyellow", title: Language.getWord(withID: "receivebitcoin"))
+        
+        // Set labels
+        self.cardsStack.alpha = 0
+        if !self.lightningIsAvailable() {
+            // User has no lightning channels.
+            self.alertTapped(for: .onchain, withoutAnimation: true)
+        } else if self.userLNURL() != nil {
+            // User has an LNURL.
+            self.alertTapped(for: .lnurl, withoutAnimation: true)
+        } else {
+            // User has channels, but no LNURL.
+            self.alertTapped(for: .bitcoinqr, withoutAnimation: true)
+        }
     }
     
-    func resetQRs(resetAddress:Bool) {
+    func setLabels(for type:TransactionType, newAddress:Bool = false) async {
+        DispatchQueue.main.async {
+            self.updateCards(for: type)
+            self.currentType = type
+        }
         
-        // QRs
-        self.qrCodeImage.alpha = 0
-        self.bothQrCodeImage.alpha = 0
-        self.lnQRImage.alpha = 0
-        self.qrCodeLogoView.alpha = 0
-        self.bothQrCodeLogoView.alpha = 0
-        self.lnQRCodeLogoView.alpha = 0
+        // Gather
+        let onchainAddress:String = {
+            if type == .onchain || type == .bitcoinqr {
+                if newAddress {
+                    let nextUnusedAddress = self.coreVC?.bittrWallet.onchainAddresses?.getNextUnusedAddress()
+                    if nextUnusedAddress == nil {
+                        self.showAlert(presentingController: self, title: Language.getWord(withID: "address"), message: Language.getWord(withID: "noaddressavailable"), buttons: [Language.getWord(withID: "okay")], actions: nil)
+                    }
+                    return nextUnusedAddress ?? self.getCachedOnchainAddress() ?? Language.getWord(withID: "unavailable")
+                } else {
+                    return self.getCachedOnchainAddress() ?? self.coreVC?.bittrWallet.onchainAddresses?.getNextUnusedAddress() ?? Language.getWord(withID: "unavailable")
+                }
+            } else {
+                return ""
+            }
+        }()
         
-        // Address labels
-        self.addressCopy.alpha = 0
-        self.bothAddressCopy.alpha = 0
-        self.lnInvoiceCopy.alpha = 0
-        self.addressLabel.text = ""
-        self.bothAddressLabel.text = ""
-        self.lnInvoiceLabel.text = ""
+        let enteredDescription = (self.bothDescriptionTextField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
         
-        self.addressSpinner.startAnimating()
-        self.qrCodeSpinner.startAnimating()
-        self.bothQrCodeSpinner.startAnimating()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            self.getNewAddress(resetAddress: resetAddress)
+        let amountInBTC:CGFloat? = {
+            if self.bothAmountTextField.text != nil, self.bothAmountTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines) != "" {
+                // An amount has been entered. Create a regular invoice.
+                
+                // Convert selected currency to bitcoin.
+                if self.selectedCurrency == .satoshis {
+                    return (Int(self.bothAmountTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0).inBTC()
+                } else if self.selectedCurrency == .bitcoin {
+                    return self.bothAmountTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines).toNumber()
+                } else if self.selectedCurrency == .currency {
+                    let fiatAmount = self.bothAmountTextField.text!.trimmingCharacters(in: .whitespacesAndNewlines).toNumber()
+                    let bitcoinValue = self.getCorrectBitcoinValue(coreVC: self.coreVC!)
+                    let btcAmount = fiatAmount / bitcoinValue.currentValue
+                    
+                    // Safety check for invalid values
+                    guard btcAmount.isFinite && !btcAmount.isNaN && bitcoinValue.currentValue > 0 else {
+                        Log.info("84 Invalid values.")
+                        print("⚠️ Warning: Invalid values - fiatAmount: \(fiatAmount), bitcoinValue: \(bitcoinValue.currentValue), btcAmount: \(btcAmount)")
+                        return nil
+                    }
+                    
+                    return btcAmount
+                } else {
+                    return nil
+                }
+            } else {
+                // No amount has been entered. Create a zero invoice.
+                return nil
+            }
+        }()
+        
+        let lightningInvoice:String = await {
+            guard !(type == .onchain || type == .lnurl) else {
+                return nil
+            }
+            
+            if amountInBTC == nil {
+                return await self.getZeroInvoice(enteredDescription: enteredDescription)
+            } else {
+                let amountInMsat = amountInBTC!.inSatoshis() * 1_000
+                return await self.getRegularInvoice(amountMsat: UInt64(amountInMsat), description: enteredDescription, expirySecs: 3600)
+            }
+        }() ?? Language.getWord(withID: "unavailable")
+        
+        var amountText:String = ""
+        var labelText:String = ""
+        
+        if amountInBTC != nil {
+            let formatter = NumberFormatter()
+            formatter.numberStyle = .decimal
+            formatter.minimumFractionDigits = 0
+            formatter.maximumFractionDigits = 8
+            formatter.usesGroupingSeparator = false
+            amountText = "?amount=\(formatter.string(from: amountInBTC! as NSNumber)!)".replacingOccurrences(of: ",", with: ".")
+        }
+        if enteredDescription != "" {
+            labelText = "&label=\(enteredDescription)"
+        }
+        
+        let bitcoinQR:String = "bitcoin:\(onchainAddress)\(amountText)\(labelText)&lightning=\(lightningInvoice)"
+        
+        let lnurl = self.userLNURL() ?? Language.getWord(withID: "unavailable")
+        
+        DispatchQueue.main.async {
+            
+            // Show lightning bolt.
+            switch type {
+            case .onchain:
+                self.boltStack.alpha = 0
+                self.boltStackWidth.constant = 0
+            case .bitcoinqr:
+                self.boltStack.alpha = 0
+                self.boltStackWidth.constant = 0
+            default:
+                self.boltStack.alpha = 1
+                self.boltStackWidth.constant = 19
+            }
+            
+            // Set labels.
+            let qrCode:(image: UIImage, width: Int)?
+            switch type {
+            case .onchain:
+                self.addressTitle.text = Language.getWord(withID: "address")
+                self.addressLabel.text = onchainAddress
+                self.lowerAddressLabel.text = ""
+                qrCode = "bitcoin:\(onchainAddress)".uppercased().toQRCode()
+                self.hideLowerAddress()
+                self.currentCopyableText = onchainAddress
+            case .lightning:
+                self.addressTitle.text = Language.getWord(withID: "invoice")
+                self.addressLabel.text = ""
+                self.lowerAddressLabel.text = lightningInvoice
+                qrCode = "lightning:\(lightningInvoice)".uppercased().toQRCode()
+                self.showLowerAddress()
+                self.currentCopyableText = lightningInvoice
+            case .bitcoinqr:
+                self.addressTitle.text = Language.getWord(withID: "bitcoinqr")
+                self.addressLabel.text = ""
+                self.lowerAddressLabel.text = bitcoinQR.replacingOccurrences(of: "?", with: "?\u{2060}")
+                qrCode = bitcoinQR.toQRCode()
+                self.showLowerAddress()
+                self.currentCopyableText = bitcoinQR
+            case .lnurl:
+                self.addressTitle.text = Language.getWord(withID: "url")
+                self.addressLabel.text = lnurl
+                self.lowerAddressLabel.text = ""
+                qrCode = lnurl.toQRCode()
+                self.hideLowerAddress()
+                self.currentCopyableText = lnurl
+            }
+            
+            self.qrImageView.image = qrCode?.image
+            self.qrImageView.layer.magnificationFilter = .nearest
+            
+            if let qrModules = qrCode?.width {
+                
+                let qrWidth = self.qrImageView.bounds.width
+                let moduleSize = qrWidth / CGFloat(qrModules)
+                let minimumTargetWidth = qrWidth * 0.15
+                let logoModuleCount = Int(ceil(minimumTargetWidth / moduleSize))
+                let logoWidth = CGFloat(logoModuleCount) * moduleSize
+                
+                self.qrLogoWidth.constant = logoWidth
+                self.qrLogoHeight.constant = logoWidth
+                self.view.layoutIfNeeded()
+            }
+            
+            self.qrLogo.alpha = 1
+            self.qrImageView.alpha = 1
+            self.addressLabel.alpha = 1
+            self.lowerAddressLabel.alpha = 1
+            self.addressTitle.alpha = 1
+            self.iconQuestion.alpha = 1
+            self.qrSpinner.stopAnimating()
+        }
+    }
+    
+    func updateCards(for type:TransactionType) {
+        
+        // Cards stack width
+        let cardsStackWidth = UIScreen.main.bounds.width - 60
+        let paddingDistance:CGFloat = 12
+        // Number of cards
+        var numberOfCards:CGFloat = 0
+        var refreshIsVisible = false
+        var editIsVisible = false
+        var moreIsVisible = false
+        
+        switch type {
+        case .onchain:
+            refreshIsVisible = true
+            editIsVisible = false
+            if self.coreVC!.bittrWallet.lightningChannels.getActiveChannel() == nil {
+                // User has no lightning channels.
+                numberOfCards = 2
+                moreIsVisible = false
+            } else {
+                numberOfCards = 3
+                moreIsVisible = true
+            }
+        case .lightning:
+            numberOfCards = 3
+            refreshIsVisible = false
+            moreIsVisible = true
+            editIsVisible = true
+        case .bitcoinqr:
+            numberOfCards = 3
+            refreshIsVisible = false
+            moreIsVisible = true
+            editIsVisible = true
+        case .lnurl:
+            numberOfCards = 2
+            refreshIsVisible = false
+            moreIsVisible = true
+            editIsVisible = false
+        }
+        
+        let cardWidth:CGFloat = (cardsStackWidth - (paddingDistance*(numberOfCards-1))) / numberOfCards
+        
+        self.copyCardWidth.constant = editIsVisible ? (cardWidth-9) : cardWidth
+        
+        if refreshIsVisible {
+            self.refreshStack.alpha = 1
+            self.refreshStackWidth.constant = cardWidth + paddingDistance
+            self.refreshCardWidth.constant = cardWidth
+        } else {
+            self.refreshStack.alpha = 0
+            self.refreshStackWidth.constant = 0
+        }
+        
+        if editIsVisible {
+            self.editStack.alpha = 1
+            self.editStackWidth.constant = (cardWidth+18) + paddingDistance
+            self.editCardWidth.constant = cardWidth+18
+        } else {
+            self.editStack.alpha = 0
+            self.editStackWidth.constant = 0
+            self.editCardWidth.constant = 0
+        }
+        
+        if moreIsVisible {
+            self.moreStack.alpha = 1
+            self.moreStackWidth.constant = (editIsVisible ? (cardWidth-9) : cardWidth) + paddingDistance
+            self.moreCardWidth.constant = editIsVisible ? (cardWidth-9) : cardWidth
+        } else {
+            self.moreStack.alpha = 0
+            self.moreStackWidth.constant = 0
+            self.moreCardWidth.constant = 0
+        }
+        
+        self.view.layoutIfNeeded()
+        self.cardsStack.alpha = 1
+    }
+    
+    @IBAction func copyTapped(_ sender: UIButton) {
+        let copyingText = self.currentCopyableText
+        UIPasteboard.general.string = copyingText
+        self.showAlert(presentingController: self, title: Language.getWord(withID: "copied"), message: copyingText, buttons: [Language.getWord(withID: "okay")], actions: nil)
+    }
+    
+    @IBAction func refreshTapped(_ sender: UIButton) {
+        self.view.endEditing(true)
+        
+        self.showAlert(presentingController: self, title: Language.getWord(withID: "newaddress"), message: Language.getWord(withID: "newaddress2"), buttons: [Language.getWord(withID: "cancel"), Language.getWord(withID: "confirm")], actions: [nil, #selector(self.confirmOnchainAddress)])
+    }
+    
+    @objc func confirmOnchainAddress() {
+        self.hideAlert()
+        self.alertTapped(for: .onchain, newAddress: true)
+    }
+    
+    @IBAction func editTapped(_ sender: UIButton) {
+        self.view.endEditing(true)
+        if self.amountStack.alpha == 1 {
+            self.hideAmountStack()
+        } else {
+            self.showAmountStack()
+        }
+    }
+    
+    @IBAction func moreTapped(_ sender: UIButton) {
+        self.view.endEditing(true)
+        
+        self.showAlert(presentingController: self, title: Language.getWord(withID: "transactiontype"), message: Language.getWord(withID: "selecttransactiontype"), buttons: [Language.getWord(withID: "cancel"), Language.getWord(withID: "getaddress"), Language.getWord(withID: "getbitcoinqr"), Language.getWord(withID: "createinvoice"), Language.getWord(withID: "showlnurl")], actions: [nil, #selector(self.tappedOnchain), #selector(self.tappedBitcoinqr), #selector(self.tappedLightning), #selector(self.tappedLnurl)])
+    }
+    
+    @objc func tappedOnchain() {
+        self.hideAlert()
+        self.alertTapped(for: .onchain)
+    }
+    
+    @objc func tappedLightning() {
+        self.hideAlert()
+        self.alertTapped(for: .lightning)
+    }
+    
+    @objc func tappedBitcoinqr() {
+        self.hideAlert()
+        self.alertTapped(for: .bitcoinqr)
+    }
+    
+    @objc func tappedLnurl() {
+        self.hideAlert()
+        self.alertTapped(for: .lnurl)
+    }
+    
+    func alertTapped(for type:TransactionType, withoutAnimation:Bool = false, newAddress:Bool = false) {
+        
+        if type != self.currentType {
+            self.hideAmountStack()
+        }
+        self.qrLogo.alpha = 0
+        self.qrImageView.alpha = 0
+        self.addressLabel.alpha = 0
+        self.addressTitle.alpha = 0
+        self.lowerAddressLabel.alpha = 0
+        self.boltStack.alpha = 0
+        self.iconQuestion.alpha = 0
+        self.qrSpinner.startAnimating()
+        
+        let delay:Double = withoutAnimation ? 0 : 0.7
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            Task { await self.setLabels(for: type, newAddress: newAddress) }
         }
     }
     
     override func viewWillAppear(_ animated: Bool) {
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillDisappear), name: UIResponder.keyboardWillHideNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillAppear), name: UIResponder.keyboardWillShowNotification, object: nil)
-        
-        if self.coreVC!.bittrWallet.lightningChannels.count == 0 {
-            // User has no Lightning channels. Show Regular QR only.
-            
-            // Dim labels
-            self.labelBoth.alpha = 0.3
-            self.labelInstant.alpha = 0.3
-            self.iconLightning.alpha = 0.3
-            
-            // Fix constraints
-            self.centerViewRegularTrailing.constant = self.view.bounds.width
-            
-            self.viewRegular.backgroundColor = Colors.getColor("whiteorblue3")
-            self.viewRegular.layer.shadowOpacity = 0.1
-            self.viewBoth.backgroundColor = Colors.getColor("white0.7orblue2")
-            self.viewBoth.layer.shadowOpacity = 0
-        } else if let firstIban = self.coreVC!.bittrWallet.ibanEntities.first, !firstIban.lightningAddressUsername.isEmpty {
-            
-            // Show LNURL
-            self.lnurlStackWidth.constant = self.switchStack.bounds.width * 0.23
-            self.view.layoutIfNeeded()
-            self.lnurlAddressLabel.text = firstIban.lightningAddressUsername
-            self.lnurlQRCode.image = self.generateQRCode(from: firstIban.lightningAddressUsername)
-            self.lnurlQRCode.layer.magnificationFilter = .nearest
-            self.lnurlStack.alpha = 1
-            
-        }
     }
     
     override func viewDidAppear(_ animated: Bool) {
@@ -228,18 +471,12 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
     }
     
     func checkContentViewHeight() {
-        let centerViewHeight = centerViewBoth.bounds.height
-        if centerViewBoth.bounds.height + 60 > contentView.bounds.height {
+        let centerViewHeight = centerView.bounds.height
+        if centerView.bounds.height + 60 > contentView.bounds.height {
             NSLayoutConstraint.deactivate([self.contentViewHeight])
             self.contentViewHeight = NSLayoutConstraint(item: self.contentView, attribute: .height, relatedBy: .equal, toItem: nil, attribute: .notAnAttribute, multiplier: 1, constant: centerViewHeight + 120)
             NSLayoutConstraint.activate([self.contentViewHeight])
             self.view.layoutIfNeeded()
-        }
-    }
-    
-    override func viewWillDisappear(_ animated: Bool) {
-        if (captureSession?.isRunning == true) {
-            captureSession.stopRunning()
         }
     }
     
@@ -270,71 +507,6 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
             var fieldFrame = self.scrollView.convert(self.bothDescriptionTextField.bounds, from: self.bothDescriptionTextField.superview)
             fieldFrame = fieldFrame.insetBy(dx: 0, dy: -25)
             self.scrollView.scrollRectToVisible(fieldFrame, animated: true)
-        }
-    }
-    
-    @IBAction func copyAddressTapped(_ sender: UIButton) {
-        
-        var copyingText = self.addressLabel.text
-        if sender.tag == 1 {
-            copyingText = self.bothAddressLabel.text
-        } else if sender.tag == 2 {
-            copyingText = self.lnurlAddressLabel.text
-        }
-        UIPasteboard.general.string = copyingText
-        self.showAlert(presentingController: self, title: Language.getWord(withID: "copied"), message: copyingText ?? "", buttons: [Language.getWord(withID: "okay")], actions: nil)
-    }
-    
-    @IBAction func refreshButtonTapped(_ sender: UIButton) {
-        self.view.endEditing(true)
-        self.resetQRs(resetAddress: true)
-    }
-
-    
-    func generateQRCode(from string: String) -> UIImage {
-        let context = CIContext()
-        let filter = CIFilter.qrCodeGenerator()
-        let data = Data(string.utf8)
-        filter.setValue(data, forKey: "inputMessage")
-        
-        if let outputImage = filter.outputImage {
-            if let cgimg = context.createCGImage(outputImage, from: outputImage.extent) {
-                return UIImage(cgImage: cgimg)
-            }
-        }
-        return UIImage(systemName: "xmark.circle") ?? UIImage()
-    }
-    
-    @IBAction func switchTapped(_ sender: UIButton) {
-        
-        if self.coreVC!.bittrWallet.lightningChannels.count == 0, sender.accessibilityIdentifier != "regular" {
-            // User doesn't have any Lightning channels.
-            self.showAlert(presentingController: self, title: Language.getWord(withID: "instantpayments"), message: Language.getWord(withID: "questionvc13"), buttons: [Language.getWord(withID: "okay")], actions: nil)
-            return
-        }
-        
-        // Set shadows
-        let shadowOpacities:[[Float]] = [[0.1, 0, 0, 0],[0, 0.1, 0, 0],[0, 0, 0.1, 0],[0, 0, 0, 0.1]]
-        self.viewRegular.layer.shadowOpacity = shadowOpacities[sender.tag][0]
-        self.viewBoth.layer.shadowOpacity = shadowOpacities[sender.tag][1]
-        self.viewInstant.layer.shadowOpacity = shadowOpacities[sender.tag][2]
-        self.viewLnurl.layer.shadowOpacity = shadowOpacities[sender.tag][3]
-        
-        // Colors
-        let viewColors:[[UIColor]] = [[Colors.getColor("whiteorblue3"), Colors.getColor("white0.7orblue2"), Colors.getColor("white0.7orblue2"), Colors.getColor("white0.7orblue2")], [Colors.getColor("white0.7orblue2"), Colors.getColor("whiteorblue3"), Colors.getColor("white0.7orblue2"), Colors.getColor("white0.7orblue2")], [Colors.getColor("white0.7orblue2"), Colors.getColor("white0.7orblue2"), Colors.getColor("whiteorblue3"), Colors.getColor("white0.7orblue2")], [Colors.getColor("white0.7orblue2"), Colors.getColor("white0.7orblue2"), Colors.getColor("white0.7orblue2"), Colors.getColor("whiteorblue3")]]
-        self.viewRegular.backgroundColor = viewColors[sender.tag][0]
-        self.viewBoth.backgroundColor = viewColors[sender.tag][1]
-        self.viewInstant.backgroundColor = viewColors[sender.tag][2]
-        self.viewLnurl.backgroundColor = viewColors[sender.tag][3]
-        
-        // Center QR view
-        let viewWidths:[CGFloat] = [1, 0, -1, -2]
-        let amountStackHeight:[CGFloat] = [156, 156, 156, 0]
-        UIView.animate(withDuration: 0.3, delay: 0, options: .curveEaseInOut) {
-            self.centerViewRegularTrailing.constant = self.view.safeAreaLayoutGuide.layoutFrame.size.width * viewWidths[sender.tag]
-            self.amountAndDescriptionStackHeight.constant = amountStackHeight[sender.tag]
-            self.amountAndDescriptionStack.alpha = [1, 1, 1, 0][sender.tag]
-            self.view.layoutIfNeeded()
         }
     }
     
@@ -382,7 +554,7 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
         self.view.endEditing(true)
         self.bothAmountButton.alpha = 1
         self.bothDescriptionButton.alpha = 1
-        self.resetQRs(resetAddress: false)
+        self.alertTapped(for: self.currentType)
     }
     
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
@@ -392,7 +564,6 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
     }
     
     @IBAction func bothAmountButtonTapped(_ sender: UIButton) {
-        
         self.bothAmountTextField.becomeFirstResponder()
         self.bothAmountButton.alpha = 0
     }
@@ -403,29 +574,7 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
     }
     
     @IBAction func backgroundButtonTapped(_ sender: UIButton) {
-        self.qrScannerView.alpha = 0
-        
-        if let actualCaptureSession = captureSession {
-            actualCaptureSession.stopRunning()
-        }
-        
         self.view.endEditing(true)
-    }
-    
-    @IBAction func copyInvoiceButtonTapped(_ sender: UIButton) {
-        
-        UIPasteboard.general.string = self.lnInvoiceLabel.text ?? ""
-        self.showAlert(presentingController: self, title: Language.getWord(withID: "copied"), message: self.lnInvoiceLabel.text ?? "", buttons: [Language.getWord(withID: "okay")], actions: nil)
-    }
-    
-    @IBAction func receivableButtonTapped(_ sender: UIButton) {
-        
-        self.coreVC!.launchQuestion(question: Language.getWord(withID: "limitlightning"), answer: Language.getWord(withID: "theresalimit"), type: "lightningreceivable")
-    }
-    
-    @IBAction func scanQrButtonTapped(_ sender: UIButton) {
-        self.qrScannerView.alpha = 1
-        self.showScannerView()
     }
     
     override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
@@ -442,4 +591,92 @@ class ReceiveViewController: UIViewController, UITextFieldDelegate, AVCaptureMet
         }
     }
     
+    @IBAction func questionButtonTapped(_ sender: UIButton) {
+        self.view.endEditing(true)
+        
+        var title = ""
+        var message = ""
+        
+        switch self.currentType {
+        case .onchain:
+            title = Language.getWord(withID: "address")
+            message = Language.getWord(withID: "alertmessageonchain")
+        case .lightning:
+            title = Language.getWord(withID: "invoice")
+            message = Language.getWord(withID: "alertmessagelightning")
+        case .bitcoinqr:
+            title = Language.getWord(withID: "bitcoinqr")
+            message = Language.getWord(withID: "alertmessagebitcoinqr")
+        case .lnurl:
+            title = Language.getWord(withID: "alertlnurl")
+            message = Language.getWord(withID: "alertmessagelnurl")
+        }
+        
+        self.showAlert(presentingController: self, title: title, message: message, buttons: [Language.getWord(withID: "okay")], actions: nil)
+    }
+    
+    func lightningIsAvailable() -> Bool {
+        if self.coreVC!.bittrWallet.lightningChannels.getActiveChannel() == nil {
+            return false
+        } else {
+            return true
+        }
+    }
+    
+    func userLNURL() -> String? {
+        if let firstIban = self.coreVC!.bittrWallet.ibanEntities.first, !firstIban.lightningAddressUsername.isEmpty {
+            return firstIban.lightningAddressUsername
+        } else {
+            return nil
+        }
+    }
+    
+    func showLowerAddress() {
+        NSLayoutConstraint.deactivate([self.lowerAddressStackHeight])
+        self.lowerAddressStackHeight = NSLayoutConstraint(item: self.lowerAddressStack, attribute: .height, relatedBy: .greaterThanOrEqual, toItem: nil, attribute: .notAnAttribute, multiplier: 1, constant: 0)
+        NSLayoutConstraint.activate([self.lowerAddressStackHeight])
+        self.lowerAddressStack.alpha = 1
+        self.view.layoutIfNeeded()
+    }
+    
+    func hideLowerAddress() {
+        NSLayoutConstraint.deactivate([self.lowerAddressStackHeight])
+        self.lowerAddressStackHeight = NSLayoutConstraint(item: self.lowerAddressStack, attribute: .height, relatedBy: .equal, toItem: nil, attribute: .notAnAttribute, multiplier: 1, constant: 0)
+        NSLayoutConstraint.activate([self.lowerAddressStackHeight])
+        self.lowerAddressStack.alpha = 0
+        self.view.layoutIfNeeded()
+    }
+    
+    func showAmountStack() {
+        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseInOut) {
+            NSLayoutConstraint.deactivate([self.amountStackHeight])
+            self.amountStackHeight = NSLayoutConstraint(item: self.amountStack, attribute: .height, relatedBy: .greaterThanOrEqual, toItem: nil, attribute: .notAnAttribute, multiplier: 1, constant: 0)
+            NSLayoutConstraint.activate([self.amountStackHeight])
+            self.amountStack.alpha = 1
+            self.view.layoutIfNeeded()
+        } completion: { _ in
+            self.checkContentViewHeight()
+        }
+    }
+    
+    func hideAmountStack() {
+        self.bothAmountTextField.text = ""
+        self.bothDescriptionTextField.text = ""
+        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseInOut) {
+            NSLayoutConstraint.deactivate([self.amountStackHeight])
+            self.amountStackHeight = NSLayoutConstraint(item: self.amountStack, attribute: .height, relatedBy: .equal, toItem: nil, attribute: .notAnAttribute, multiplier: 1, constant: 0)
+            NSLayoutConstraint.activate([self.amountStackHeight])
+            self.amountStack.alpha = 0
+            self.view.layoutIfNeeded()
+        } completion: { _ in
+            self.checkContentViewHeight()
+        }
+    }
+}
+
+enum TransactionType {
+    case onchain
+    case lightning
+    case bitcoinqr
+    case lnurl
 }
